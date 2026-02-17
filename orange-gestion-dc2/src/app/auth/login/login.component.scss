@@ -1,0 +1,428 @@
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #FF7900 100%);
+  padding: 1rem;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(255, 121, 0, 0.15) 0%, transparent 70%);
+    top: -250px;
+    right: -250px;
+    border-radius: 50%;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255, 121, 0, 0.1) 0%, transparent 70%);
+    bottom: -200px;
+    left: -200px;
+    border-radius: 50%;
+  }
+}
+.logo img {
+    width: 48px; /* Taille fixe */
+    height: 48px; /* Taille fixe */
+    object-fit: contain; /* Garde les proportions */
+    filter: drop-shadow(0 4px 8px rgba(255, 121, 0, 0.3));
+}
+
+.login-container {
+  background: white;
+  padding: 3rem;
+  border-radius: 24px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 1;
+  animation: slideUp 0.5s ease-out;
+
+  @media (max-width: 640px) {
+    padding: 2rem 1.5rem;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+
+  .logo-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+
+    .logo {
+      width: 48px;
+      height: 48px;
+      animation: rotate 20s linear infinite;
+
+
+      svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 4px 8px rgba(255, 121, 0, 0.3));
+      }
+    }
+
+    h1 {
+      background: none;
+      color: #FF7900;
+      font-size: 2.8rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1; /* Évite le décalage vertical */
+      align-self: center; /* Aligne avec le logo */
+    }
+  }
+
+  .subtitle {
+    font-size: 1.125rem;
+    color: #666;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alert {
+  padding: 1rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  animation: shake 0.4s ease-in-out;
+
+  &-error {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-10px); }
+  75% { transform: translateX(10px); }
+}
+
+.login-form {
+  .form-group {
+    margin-bottom: 1.5rem;
+    max-width: 400px;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.625rem;
+      font-weight: 600;
+      color: #1f2937;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+
+      svg {
+        color: #FF7900;
+      }
+    }
+
+    input {
+      width: 100%;
+      padding: 0.875rem 1.125rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: #fafafa;
+
+      &:focus {
+        outline: none;
+        border-color: #FF7900;
+        background: white;
+        box-shadow: 0 0 0 4px rgba(255, 121, 0, 0.1);
+      }
+
+      &::placeholder {
+        color: #9ca3af;
+      }
+    }
+  }
+
+  .btn-submit {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, #FF7900 0%, #e66d00 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+    box-shadow: 0 4px 12px rgba(255, 121, 0, 0.3);
+
+    &:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(255, 121, 0, 0.4);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    &:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+.forgot-password-wrapper {
+  text-align: center;
+  margin-top: 1rem;
+  margin-bottom: 2rem;
+  position: relative;
+}
+
+// Style Glassmorphique ultra moderne
+.forgot-link-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #131314;
+  text-decoration: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 0.02em;
+
+  // Effet de shine au hover
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 121, 0, 0.2),
+      transparent
+    );
+    transition: left 0.7s ease;
+  }
+
+  &:hover {
+    color: #ffffff;
+    background: linear-gradient(135deg, #FF7900, #ff5500);
+    border-color: rgba(255, 121, 0, 0.5);
+    box-shadow:
+      0 10px 40px rgba(255, 121, 0, 0.4),
+      0 0 0 2px rgba(255, 121, 0, 0.2);
+    transform: translateY(-2px) scale(1.05);
+
+    &::before {
+      left: 100%;
+    }
+  }
+
+  &:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 5px 20px rgba(255, 121, 0, 0.3);
+  }
+}
+
+// Style Cyberpunk / Glitch
+.forgot-link-cyber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #FF7900;
+  text-decoration: none;
+  padding: 0.6rem 1.8rem;
+  border-radius: 4px;
+  background: transparent;
+  border: 2px solid #FF7900;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  position: relative;
+  transition: all 0.3s ease;
+  clip-path: polygon(10% 0%, 100% 0%, 90% 100%, 0% 100%);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 121, 0, 0.1);
+    border: 2px solid #FF7900;
+    transition: all 0.3s ease;
+    z-index: -1;
+  }
+
+  &::before {
+    transform: translate(4px, 4px);
+    opacity: 0.5;
+  }
+
+  &::after {
+    transform: translate(-4px, -4px);
+    opacity: 0.5;
+  }
+
+  &:hover {
+    color: #000;
+    background: #FF7900;
+    box-shadow:
+      0 0 20px #FF7900,
+      0 0 40px rgba(255, 121, 0, 0.5);
+    transform: skewX(-5deg);
+
+    &::before {
+      transform: translate(8px, 8px);
+      opacity: 0.3;
+    }
+
+    &::after {
+      transform: translate(-8px, -8px);
+      opacity: 0.3;
+    }
+  }
+}
+
+
+.login-footer {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+}
+ .password-toggle {
+    position: absolute;
+    right: -1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    color: #9ca3af;
+    transition: color 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      color: #FF7900;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+
+  /* Chrome / Edge */
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-contacts-auto-fill-button,
+input[type="password"]::-webkit-textfield-decoration-container {
+  display: none !important;
+}
+
+/* Edge (nouveau) */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none !important;
+}
+
+/* Firefox */
+input[type="password"] {
+  appearance: textfield;
+}
+
+
