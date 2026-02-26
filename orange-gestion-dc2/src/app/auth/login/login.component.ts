@@ -46,9 +46,9 @@ togglePasswordVisibility(): void {
       next: () => { // Connexion réussie
         this.loading.set(false);
          const role = this.authService.getRole(); // Récupère le rôle
-        if (role === 'ADMIN'){
-          this.router.navigate(['/users']); // Redirection selon le rôle
-        }
+        //if (role === 'ADMIN'){
+          this.router.navigate(['/home']); // Redirection selon le rôle
+        //}
       },
       error: (err) => {   // Gestion des erreurs
         this.loading.set(false);

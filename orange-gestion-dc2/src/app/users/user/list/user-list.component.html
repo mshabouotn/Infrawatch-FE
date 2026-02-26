@@ -3,7 +3,9 @@
     <div class="header-content">
       <div class="header-left">
         <div class="logo">
+          <a routerLink="/home" title="Retour à l’accueil">
           <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Orange_logo.svg/200px-Orange_logo.svg.png" alt="Orange Tunisie" />
+          </a>
         </div>
         <div>
           <h1>Gestion des Utilisateurs</h1>
@@ -11,6 +13,12 @@
         </div>
       </div>
       <div class="header-actions">
+        <button (click)="goHome()" class="btn-back">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"/>
+          </svg>
+          Accueil
+        </button>
         <a routerLink="/users/new" class="btn btn-primary">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>

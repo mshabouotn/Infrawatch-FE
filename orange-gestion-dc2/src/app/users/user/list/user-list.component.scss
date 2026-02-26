@@ -17,12 +17,17 @@
     align-items: center;
     gap: 2rem;
     flex-wrap: wrap;
+
+
   }
 
   .header-left {
     display: flex;
     align-items: center;
     gap: 1.5rem;
+
+
+    }
 
     .logo {
       width: 56px;
@@ -34,6 +39,8 @@
         object-fit: contain;
         filter: drop-shadow(0 4px 8px rgba(255, 121, 0, 0.4));
       }
+
+
     }
 
     h1 {
@@ -54,8 +61,27 @@
   .header-actions {
     display: flex;
     gap: 1rem;
+
+     .btn-back {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: white;
+      font-size: 0.9rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover {
+        background: rgba(255, 121, 0, 0.2);
+        border-color: #FF7900;
+      }
   }
 }
+
 
 .btn {
   display: inline-flex;

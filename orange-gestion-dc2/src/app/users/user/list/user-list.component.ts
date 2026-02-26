@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { User } from '../../user.model';
+import { Router, ActivatedRoute } from '@angular/router';
 
 // @Component déclare ce fichier comme un composant Angular.
 // Il relie la logique TypeScript, le template HTML et le style CSS.
@@ -21,6 +22,7 @@ export class UserListComponent implements OnInit {
 
   // Injection du service d’authentification (logout, infos utilisateur)
   private authService = inject(AuthService);
+  private router = inject(Router);
 
   // Liste des utilisateurs récupérés depuis le backend
   users = signal<User[]>([]);
@@ -89,8 +91,12 @@ export class UserListComponent implements OnInit {
     });
   }
 
+
+
   // Déconnecte l’utilisateur et nettoie la session
   logout(): void {
     this.authService.logout();
   }
+
+  goHome(): void { this.router.navigate(['/home']); }
 }

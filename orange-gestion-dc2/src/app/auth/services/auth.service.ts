@@ -53,13 +53,13 @@ export class AuthService {
   private handleError(error: HttpErrorResponse) {
     return throwError(() => error);
   }
-  getRole(): 'ADMIN' | 'RESPONSABLE' | 'TECH' | null {
+  /*getRole(): 'ADMIN' | 'RESPONSABLE' | 'TECH' | null {
   const token = this.getToken();
   if (!token) return null;
 
   const payload = JSON.parse(atob(token.split('.')[1]));
   return payload.role ?? null;
-}
+}*/
 forgotPassword(email: string) {
   return this.http.post('http://localhost:8086/api/auth/forgot-password', { email });
 }
@@ -67,5 +67,27 @@ forgotPassword(email: string) {
 resetPassword(token: string, password: string) {
   return this.http.post('http://localhost:8086/api/auth/reset-password', { token, password });
 }
+  getRole(): string {
+    const token = this.getToken();
+    if (!token) return '';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      // Handles both ROLE_ADMIN and ADMIN formats
+      const role = payload.role || payload.roles?.[0] || '';
+      return role.replace('ROLE_', '');
+    } catch {
+      return '';
+    }
+  }
+
+  redirectByRole(): void {
+    const role = this.getRole();
+    switch (role) {
+      case 'ADMIN': this.router.navigate(['/home']); break;
+      case 'RESPONSABLE': this.router.navigate(['/home']); break;
+      case 'TECH': this.router.navigate(['/home']); break;
+      default: this.router.navigate(['/login']);
+    }
+  }
 
 }

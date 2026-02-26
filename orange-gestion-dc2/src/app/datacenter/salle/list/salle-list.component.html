@@ -1,0 +1,273 @@
+<div class="page-container">
+  <header class="page-header">
+    <div class="header-content">
+      <div class="header-left">
+        <button (click)="goBack()" class="btn-back">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"/>
+          </svg>
+          Retour
+        </button>
+        <div>
+          <h1>
+            @if (dcName()) {
+              Salles — <span class="dc-name-title">{{ dcName() }}</span>
+            } @else {
+              Toutes les Salles
+            }
+          </h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        @if (isAdmin()) {
+          <a routerLink="/salles/new" class="btn btn-primary">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
+            </svg>
+            Nouvelle Salle
+          </a>
+        }
+        <button (click)="logout()" class="btn btn-logout">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"/>
+          </svg>
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast/Notification container - NOUVEAU -->
+  @if (showNotification()) {
+    <div class="notification" [class.notification-success]="notificationType() === 'success'"
+         [class.notification-error]="notificationType() === 'error'">
+      <span>{{ notificationMessage() }}</span>
+      <button class="notification-close" (click)="hideNotification()">×</button>
+    </div>
+  }
+
+  <!-- Breadcrumb -->
+  @if (dcName()) {
+    <div class="breadcrumb-bar">
+      <a routerLink="/datacenters" class="bc-link">Data Centers</a>
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"/>
+      </svg>
+      <span class="bc-current">{{ dcName() }}</span>
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"/>
+      </svg>
+      <span>Salles ({{ salles().length }})</span>
+    </div>
+  }
+
+  <main class="content">
+    @if (loading()) {
+      <div class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Chargement des salles...</p>
+      </div>
+    } @else {
+      <div class="search-filters">
+        <div class="search-group">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"/>
+          </svg>
+          <input type="text" placeholder="Rechercher par nom..."
+            [value]="searchTerm()"
+            (input)="searchTerm.set($any($event.target).value)" />
+        </div>
+        <div class="filter-group">
+          <select [value]="selectedType()" (change)="selectedType.set($any($event.target).value)">
+            <option value="ALL">Tous les types</option>
+            @for (t of typeOptions; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="filter-group">
+          <select [value]="selectedEtat()" (change)="selectedEtat.set($any($event.target).value)">
+            <option value="ALL">Tous les états</option>
+            <option value="ACTIF">Actif</option>
+            <option value="INACTIF">Inactif</option>
+          </select>
+        </div>
+        <div class="results-count">{{ filteredSalles().length }} résultat(s)</div>
+      </div>
+
+      @if (filteredSalles().length === 0) {
+        <div class="empty-state">
+          <svg width="80" height="80" viewBox="0 0 20 20" fill="#e5e7eb">
+            <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
+            <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9z"/>
+          </svg>
+          <h2>Aucune salle</h2>
+          <p>Aucun résultat trouvé</p>
+          @if (isAdmin()) {
+            <a routerLink="/salles/new" class="btn btn-primary">Créer une salle</a>
+          }
+        </div>
+      } @else {
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Photo</th>
+                <th>Nom Salle</th>
+                <th>Data Center</th>
+                <th>Type</th>
+                <th>Dimensions (L×l×H)</th>
+                <th>Faux Plafond</th>
+                <th>Faux Plancher</th>
+                <th>État</th>
+                <th>Responsables</th>
+                @if (isAdmin()) { <th>Actions</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (salle of filteredSalles(); track salle.id) {
+                <tr>
+                  <td><span class="id-badge">{{ salle.id }}</span></td>
+
+                  <!-- Colonne Photo -->
+                  <td class="photo-cell">
+                    @if (salle.photoSalle) {
+                      <a
+                        [routerLink]="['/salles/image']"
+                        [queryParams]="{ photo: salle.photoSalle }"
+                        class="photo-thumb-link"
+                      >
+                        <img
+                          [src]="getImageUrl(salle.photoSalle)"
+                          alt="{{ salle.nomSalle }}"
+                          class="photo-thumb"
+                        />
+                      </a>
+                    } @else {
+                      <div class="salle-icon">
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                          <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
+                          <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9z"/>
+                        </svg>
+                      </div>
+                    }
+                  </td>
+
+                  <!-- Colonne Nom -->
+                  <td class="salle-name-cell">
+                    <span>{{ salle.nomSalle }}</span>
+                  </td>
+
+                  <td class="dc-cell">{{ salle.nomDataCenter || '—' }}</td>
+
+                  <td>
+                    <span class="type-badge">{{ getTypeLabel(salle.typeSalle || '') }}</span>
+                  </td>
+
+                  <td class="dim-cell">
+                    @if (salle.dimensionLongueur) {
+                      <span class="dim-main">{{ salle.dimensionLongueur }}m × {{ salle.dimensionLargeur }}m × {{ salle.dimensionHauteur }}m</span>
+                    } @else {
+                      <span class="na">—</span>
+                    }
+                  </td>
+
+                  <td class="faux-cell">
+                    @if (salle.dimensionFauxPlafondHauteur) {
+                      <span class="faux-value">{{ salle.dimensionFauxPlafondHauteur }}</span>
+                    } @else {
+                      <span class="na">—</span>
+                    }
+                  </td>
+
+                  <td class="faux-cell">
+                    @if (salle.dimensionFauxPlancherHauteur) {
+                      <span class="faux-value">{{ salle.dimensionFauxPlancherHauteur }}</span>
+                    } @else {
+                      <span class="na">—</span>
+                    }
+                  </td>
+
+                  <td>
+                    <span class="status" [class.active]="salle.etatSalle === 'ACTIF'" [class.inactive]="salle.etatSalle === 'INACTIF'">
+                      <span class="status-dot"></span>
+                      {{ salle.etatSalle }}
+                    </span>
+                  </td>
+
+                  <td>
+                    @if (salle.responsables && salle.responsables.length > 0) {
+                      <div class="responsables-list">
+                        @for (r of salle.responsables.slice(0); track r.id) {
+                          <span class="resp-chip">{{ r.username }}</span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="na">—</span>
+                    }
+                  </td>
+
+                  @if (isAdmin()) {
+                    <td class="actions">
+                      <a [routerLink]="['/salles/edit', salle.id]" class="btn-icon edit" title="Modifier">
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                          <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/>
+                        </svg>
+                      </a>
+                      <!-- Bouton Supprimer MODIFIÉ : appelle confirmDelete au lieu de deleteSalle -->
+                      <button (click)="confirmDelete(salle)"
+                        class="btn-icon delete"
+                        [disabled]="deleteLoading() === salle.id"
+                        title="Supprimer">
+                        @if (deleteLoading() === salle.id) {
+                          <span class="spinner-xs"></span>
+                        } @else {
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"/>
+                          </svg>
+                        }
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </main>
+
+  <!-- Modal de confirmation de suppression - NOUVEAU -->
+  @if (showDeleteModal()) {
+    <div class="modal-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <svg width="24" height="24" viewBox="0 0 20 20" fill="currentColor" class="modal-icon warning">
+            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"/>
+          </svg>
+          <h3>Confirmer la suppression</h3>
+        </div>
+        <div class="modal-body">
+          <p>Êtes-vous sûr de vouloir supprimer la salle <strong>{{ salleToDelete()?.nomSalle }}</strong> ?</p>
+          <p class="warning-text">Cette action est irréversible et supprimera toutes les données associées.</p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" (click)="cancelDelete()" [disabled]="deleteLoading() === salleToDelete()?.id">Annuler</button>
+          <button class="btn-danger" (click)="confirmDeleteAction()" [disabled]="deleteLoading() === salleToDelete()?.id">
+            @if (deleteLoading() === salleToDelete()?.id) {
+              <span class="spinner-sm"></span>
+              Suppression...
+            } @else {
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"/>
+              </svg>
+              Supprimer définitivement
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
