@@ -6,7 +6,7 @@ import { authInterceptor } from './auth/services/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes),
+    provideRouter(routes),  // ← Ici on dit "utilise ces routes"
     provideHttpClient(withInterceptors([authInterceptor]))
   ]
 };

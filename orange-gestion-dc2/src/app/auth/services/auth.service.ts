@@ -15,7 +15,7 @@ export class AuthService {
   private readonly API_URL = 'http://localhost:8086/api/auth';
   private isBrowser = isPlatformBrowser(this.platformId);
 
-  // NE PAS lire localStorage ici
+
   isAuthenticated = signal(false);
 
   constructor() {
@@ -49,6 +49,25 @@ export class AuthService {
     if (!this.isBrowser) return null;
     return localStorage.getItem('token');
   }
+
+  getCurrentUser(): any {
+  const token = this.getToken();
+  if (!token) return null;
+
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+
+    return {
+      id: payload.id,
+      fullName: payload.fullName,
+      email: payload.sub,     // généralement le username/email est dans "sub"
+      role: payload.role?.replace('ROLE_', '')
+    };
+
+  } catch {
+    return null;
+  }
+}
 
   private handleError(error: HttpErrorResponse) {
     return throwError(() => error);
@@ -85,7 +104,7 @@ resetPassword(token: string, password: string) {
     switch (role) {
       case 'ADMIN': this.router.navigate(['/home']); break;
       case 'RESPONSABLE': this.router.navigate(['/home']); break;
-      case 'TECH': this.router.navigate(['/home']); break;
+      case 'VISITEUR': this.router.navigate(['/home']); break;
       default: this.router.navigate(['/login']);
     }
   }

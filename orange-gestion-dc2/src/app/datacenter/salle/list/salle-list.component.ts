@@ -4,7 +4,10 @@ import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../auth/services/auth.service';
 import { SalleService } from '../../services/salle.service';
+import { DatacenterService } from '../../services/datacenter.service';
+
 import { Salle, TYPE_SALLE_OPTIONS } from '../../models/salle.model';
+import { DataCenter } from '../../models/datacenter.model';
 
 @Component({
   selector: 'app-salle-list',
@@ -16,109 +19,137 @@ import { Salle, TYPE_SALLE_OPTIONS } from '../../models/salle.model';
 export class SalleListComponent implements OnInit {
   private salleService = inject(SalleService);
   private authService = inject(AuthService);
+  private dataCenterService = inject(DatacenterService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
+  // Données
   salles = signal<Salle[]>([]);
+  datacenters = signal<DataCenter[]>([]);
+
+  // États de chargement
   loading = signal(true);
   deleteLoading = signal<number | null>(null);
+
+  // Filtres
   searchTerm = signal('');
+  selectedDatacenter = signal('ALL');
   selectedType = signal('ALL');
   selectedEtat = signal('ALL');
-  dcId = signal<number | null>(null);
-  dcName = signal<string>('');
 
-  // ===== NOUVELLE PARTIE AJOUTÉE POUR LA SUPPRESSION =====
-  showDeleteModal = signal(false);
-  salleToDelete = signal<Salle | null>(null);
+  // Options
+  typeOptions = TYPE_SALLE_OPTIONS;
+
+  // Notifications
   showNotification = signal(false);
   notificationMessage = signal('');
   notificationType = signal<'success' | 'error'>('success');
+
+  // Modal de suppression
+  showDeleteModal = signal(false);
+  salleToDelete = signal<Salle | null>(null);
+
   private notificationTimeout: any;
-  // ===== FIN DE LA PARTIE AJOUTÉE =====
 
-  typeOptions = TYPE_SALLE_OPTIONS;
-
+  // Filtrage combiné - AFFICHE TOUTES LES SALLES avec filtres optionnels
   filteredSalles = computed(() => {
-    return this.salles().filter(s => {
-      const matchSearch = (s.nomSalle || '').toLowerCase().includes(this.searchTerm().toLowerCase());
-      const matchType = this.selectedType() === 'ALL' || s.typeSalle === this.selectedType();
-      const matchEtat = this.selectedEtat() === 'ALL' || s.etatSalle === this.selectedEtat();
-      return matchSearch && matchType && matchEtat;
+    return this.salles().filter(salle => {
+      // Filtre par recherche textuelle (nom de la salle)
+      const matchSearch = !this.searchTerm() ||
+                         (salle.nomSalle || '').toLowerCase().includes(this.searchTerm().toLowerCase());
+
+      // Filtre par datacenter (optionnel)
+      const matchDatacenter = this.selectedDatacenter() === 'ALL' ||
+                             salle.dataCenterId?.toString() === this.selectedDatacenter();
+
+      // Filtre par type (optionnel)
+      const matchType = this.selectedType() === 'ALL' ||
+                       salle.typeSalle === this.selectedType();
+
+      // Filtre par état (optionnel)
+      const matchEtat = this.selectedEtat() === 'ALL' ||
+                       salle.etatSalle === this.selectedEtat();
+
+      return matchSearch && matchDatacenter && matchType && matchEtat;
     });
   });
 
-  isAdmin(): boolean {
-    const r = this.authService.getRole();
-    return r === 'ADMIN' || r === 'ROLE_ADMIN';
+  ngOnInit(): void {
+    this.loadDatacenters();
+    this.loadAllSalles(); // TOUJOURS charger toutes les salles
   }
 
-  ngOnInit(): void {
-    const dcId = this.route.snapshot.queryParamMap.get('dcId');
-    const dcName = this.route.snapshot.queryParamMap.get('dcName');
-    if (dcId) {
-      this.dcId.set(+dcId);
-      this.dcName.set(dcName || '');
-      this.loadSallesByDC(+dcId);
-    } else {
-      this.loadAllSalles();
-    }
+  loadDatacenters(): void {
+    this.dataCenterService.findAll().subscribe({
+      next: (data) => {
+        console.log('Datacenters chargés:', data);
+        this.datacenters.set(data);
+      },
+      error: (err) => console.error('Erreur chargement datacenters:', err)
+    });
   }
 
   loadAllSalles(): void {
     this.loading.set(true);
     this.salleService.findAll().subscribe({
-      next: (data) => { this.salles.set(data); this.loading.set(false); },
-      error: () => this.loading.set(false)
-    });
-  }
-
-  loadSallesByDC(dcId: number): void {
-    this.loading.set(true);
-    this.salleService.findByDC(dcId).subscribe({
-      next: (data) => { this.salles.set(data); this.loading.set(false); },
-      error: () => this.loading.set(false)
-    });
-  }
-
-  // ===== NOUVELLE PARTIE AJOUTÉE POUR LA SUPPRESSION =====
-  // Méthodes pour la modal de confirmation
-  confirmDelete(salle: Salle): void {
-    this.salleToDelete.set(salle);
-    this.showDeleteModal.set(true);
-  }
-
-  cancelDelete(): void {
-    this.showDeleteModal.set(false);
-    this.salleToDelete.set(null);
-  }
-
-  // Méthode de suppression avec confirmation
-  confirmDeleteAction(): void {
-    const salle = this.salleToDelete();
-    if (!salle || !salle.id) return;
-
-    this.deleteLoading.set(salle.id);
-    this.salleService.delete(salle.id).subscribe({
-      next: () => {
-        // Mettre à jour la liste
-        this.salles.update(list => list.filter(s => s.id !== salle.id));
-        this.deleteLoading.set(null);
-        this.showDeleteModal.set(false);
-        this.salleToDelete.set(null);
-
-        // Afficher le message de succès
-        this.showSuccessMessage(`Salle "${salle.nomSalle}" supprimée avec succès`);
+      next: (data) => {
+        console.log('Salles chargées:', data);
+        const sorted = [...data].sort((a, b) => {
+          const aId = a.id ?? Number.MAX_SAFE_INTEGER;
+          const bId = b.id ?? Number.MAX_SAFE_INTEGER;
+          return aId - bId;
+        });
+        this.salles.set(sorted);
+        this.loading.set(false);
       },
       error: (err) => {
-        this.deleteLoading.set(null);
-        this.showDeleteModal.set(false);
-        this.showErrorMessage(err.error?.message || 'Erreur lors de la suppression');
+        console.error('Erreur chargement salles:', err);
+        this.showErrorMessage('Erreur lors du chargement des salles');
+        this.loading.set(false);
       }
     });
   }
 
-  // Méthodes pour les notifications
+  // ✅ MÉTHODE CORRIGÉE pour vérifier si l'utilisateur est ADMIN
+  isAdmin(): boolean {
+    const role = this.authService.getRole();
+    console.log('Rôle utilisateur:', role); // Pour déboguer
+    return role === 'ADMIN';
+  }
+
+  getActiveSallesCount(): number {
+    return this.salles().filter(s => s.etatSalle === 'ACTIF').length;
+  }
+
+  getTypeLabel(type: string): string {
+    const option = this.typeOptions.find(t => t.value === type);
+    return option?.label || type;
+  }
+
+  getImageUrl(photoSalle: string): string {
+    if (!photoSalle) return '';
+    if (photoSalle.startsWith('http')) return photoSalle;
+    return `http://localhost:8086/uploads/${photoSalle}`;
+  }
+
+  getMoreResponsablesTooltip(responsables: any[]): string {
+    return responsables.map(r => r.username || r.email || 'Responsable').join(', ');
+  }
+
+  // ✅ MÉTHODE UTILITAIRE pour le tooltip des responsables
+  getResponsableTitle(responsable: any): string {
+    return responsable.email || responsable.username || 'Responsable';
+  }
+
+  goBack(): void {
+    this.router.navigate(['/home']);
+  }
+
+  logout(): void {
+    this.authService.logout();
+  }
+
+  // Gestion des notifications
   showSuccessMessage(message: string): void {
     this.notificationMessage.set(message);
     this.notificationType.set('success');
@@ -148,34 +179,38 @@ export class SalleListComponent implements OnInit {
       this.hideNotification();
     }, 5000);
   }
-  // ===== FIN DE LA PARTIE AJOUTÉE =====
 
-  getTypeLabel(type: string): string {
-    return TYPE_SALLE_OPTIONS.find(t => t.value === type)?.label || type;
+  // Gestion de la suppression
+  confirmDelete(salle: Salle): void {
+    this.salleToDelete.set(salle);
+    this.showDeleteModal.set(true);
   }
 
-  getImageUrl(photoSalle: string): string {
-    // photoSalle est le chemin relatif stocké par le backend, ex: "salles/photo.jpg"
-    return `http://localhost:8086/uploads/${photoSalle}`;
+  cancelDelete(): void {
+    this.showDeleteModal.set(false);
+    this.salleToDelete.set(null);
   }
 
-  goBack(): void {
-    if (this.dcId()) {
-      this.router.navigate(['/datacenters']);
-    } else {
-      this.router.navigate(['/home']);
-    }
+  confirmDeleteAction(): void {
+    const salle = this.salleToDelete();
+    if (!salle || !salle.id) return;
+
+    this.deleteLoading.set(salle.id);
+    this.salleService.delete(salle.id).subscribe({
+      next: () => {
+        // Mettre à jour la liste
+        this.salles.update(list => list.filter(s => s.id !== salle.id));
+        this.deleteLoading.set(null);
+        this.showDeleteModal.set(false);
+        this.showSuccessMessage(`Salle "${salle.nomSalle}" supprimée avec succès`);
+        this.salleToDelete.set(null);
+      },
+      error: (err) => {
+        this.deleteLoading.set(null);
+        this.showDeleteModal.set(false);
+        this.showErrorMessage(err.error?.message || 'Erreur lors de la suppression');
+        this.salleToDelete.set(null);
+      }
+    });
   }
-
-  selectedImage: string | null = null;
-
-  openImageModal(url: string) {
-    this.selectedImage = url;
-  }
-
-  closeImageModal() {
-    this.selectedImage = null;
-  }
-
-  logout(): void { this.authService.logout(); }
 }

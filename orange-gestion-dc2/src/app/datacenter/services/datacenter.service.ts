@@ -24,17 +24,39 @@ export class DatacenterService {
     return this.http.get<DataCenter[]>(`${this.baseUrl}/etat/${etat}`);
   }
 
-  create(dto: DataCenter, planFile?: File): Observable<DataCenter> {
+  // ---- Multi-fichiers ----
+  create(dto: DataCenter, files?: File[]): Observable<DataCenter> {
     const form = new FormData();
     form.append('dc', new Blob([JSON.stringify(dto)], { type: 'application/json' }));
-    if (planFile) form.append('planDC', planFile);
+
+    if (files && files.length > 0) {
+      files.forEach((file, index) => {
+        form.append('documents', file, file.name); // nom côté backend "documents"
+      });
+    }
+
     return this.http.post<DataCenter>(this.baseUrl, form);
   }
 
-  update(id: number, dto: DataCenter, planFile?: File): Observable<DataCenter> {
+  update(
+    id: number,
+    dto: DataCenter,
+    files?: File[],
+    documentsToDelete?: string[]
+  ): Observable<DataCenter> {
     const form = new FormData();
     form.append('dc', new Blob([JSON.stringify(dto)], { type: 'application/json' }));
-    if (planFile) form.append('planDC', planFile);
+
+    if (files && files.length > 0) {
+      files.forEach((file, index) => {
+        form.append('documents', file, file.name); // backend accepte plusieurs fichiers
+      });
+    }
+
+    if (documentsToDelete && documentsToDelete.length > 0) {
+      form.append('documentsToDelete', JSON.stringify(documentsToDelete));
+    }
+
     return this.http.put<DataCenter>(`${this.baseUrl}/${id}`, form);
   }
 
@@ -42,8 +64,3 @@ export class DatacenterService {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 }
-
-
-
-
-

@@ -1,0 +1,122 @@
+<div class="app-container">
+  <!-- MAIN LAYOUT -->
+  <div class="main-layout">
+    <!-- SIDEBAR avec classe conditionnelle -->
+    <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
+
+      <!-- Logo et titre InfraWatch -->
+      <div class="sidebar-header">
+        <div class="brand-container">
+          <div class="brand-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Fond de carte/tableau de bord -->
+              <rect x="2" y="2" width="20" height="20" rx="3" stroke="#FF7900" stroke-width="1.5" fill="none"/>
+              <!-- Lignes de graphique/statistiques -->
+              <path d="M6 16L9 12L12 14L16 8L19 11" stroke="#FF7900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <!-- Points de données -->
+              <circle cx="6" cy="16" r="2" fill="#FF7900"/>
+              <circle cx="9" cy="12" r="2" fill="#FF7900"/>
+              <circle cx="12" cy="14" r="2" fill="#FF7900"/>
+              <circle cx="16" cy="8" r="2" fill="#FF7900"/>
+              <circle cx="19" cy="11" r="2" fill="#FF7900"/>
+              <!-- Barres de graphique supplémentaires -->
+              <rect x="5" y="18" width="2" height="4" fill="#FF7900" opacity="0.5"/>
+              <rect x="9" y="16" width="2" height="6" fill="#FF7900" opacity="0.5"/>
+              <rect x="13" y="14" width="2" height="8" fill="#FF7900" opacity="0.5"/>
+              <rect x="17" y="12" width="2" height="10" fill="#FF7900" opacity="0.5"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Infra<span class="brand-highlight">Watch</span></span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">NAVIGATION</div>
+
+        <a class="nav-item" routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+          </svg>
+          <span>Accueil</span>
+        </a>
+
+        <a class="nav-item" routerLink="/datacenters" routerLinkActive="active">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"/>
+          </svg>
+          <span>Data Centers</span>
+        </a>
+
+        <a class="nav-item" routerLink="/salles" routerLinkActive="active">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
+            <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z"/>
+          </svg>
+          <span>Salles</span>
+        </a>
+
+        @if (isAdmin()) {
+          <div class="nav-section-label">ADMINISTRATION</div>
+          <a class="nav-item" routerLink="/users" routerLinkActive="active">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
+            </svg>
+            <span>Utilisateurs</span>
+          </a>
+        }@else{
+
+        <div class="nav-section-label">PROFIL</div>
+        <a class="nav-item" routerLink="/profile" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M10 2a4 4 0 100 8 4 4 0 000-8z"/>
+            <path d="M3 16a7 7 0 1114 0v1H3v-1z"/>
+          </svg>
+          <span>Mise a jour profil</span>
+        </a>
+      }
+      </nav>
+
+
+      <div class="sidebar-footer">
+        <div class="version-info">
+          <span>Version 1.0.0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT WRAPPER -->
+    <div class="content-wrapper" [class.expanded]="sidebarCollapsed">
+      <!-- Header avec nom utilisateur et bouton logout -->
+      <header class="content-header">
+        <div class="header-left">
+          <button class="sidebar-toggle" (click)="toggleSidebar()">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="header-right">
+          <!-- Informations utilisateur avec logout intégré -->
+          <div class="user-info-container">
+            <div class="user-avatar-header">{{ userName().charAt(0).toUpperCase() }}</div>
+            <div class="user-name-header">{{ userName() }}</div>
+            <div class="user-role-header">{{ role().replace('ROLE_', '') }}</div>
+            <button class="logout-button" (click)="logout()" title="Déconnexion">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"/>
+              </svg>
+              <span>log out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENU PRINCIPAL -->
+      <main class="content-area">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+</div>

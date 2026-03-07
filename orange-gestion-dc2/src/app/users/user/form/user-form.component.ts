@@ -26,7 +26,7 @@ export class UserFormComponent implements OnInit {
   loading = signal(false);
   submitLoading = signal(false);
   showPassword = signal(false);
-  oldRole = signal<'ADMIN' | 'RESPONSABLE' | 'TECH' | null>(null);
+  oldRole = signal<'ADMIN' | 'RESPONSABLE' | 'VISITEUR' | null>(null);
 
 
   togglePasswordVisibility(): void {

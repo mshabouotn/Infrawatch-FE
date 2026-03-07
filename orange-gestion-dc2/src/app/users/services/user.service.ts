@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { User } from '../user.model';
+import {  User } from '../user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -24,7 +24,10 @@ export class UserService {
     return this.http.put<User>(`${this.API_URL}/${id}`, user);
   }
 
+
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.API_URL}/${id}`);
   }
+
 }

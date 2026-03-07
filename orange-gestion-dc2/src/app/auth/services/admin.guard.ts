@@ -5,7 +5,11 @@ import { AuthService } from './auth.service';
 export const adminGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
-  if (authService.isAuthenticated() && authService.getRole() === 'ADMIN') {
+
+  const hasToken = !!authService.getToken();
+  const role = authService.getRole();
+
+  if (hasToken && role === 'ADMIN') {
     return true;
   }
 

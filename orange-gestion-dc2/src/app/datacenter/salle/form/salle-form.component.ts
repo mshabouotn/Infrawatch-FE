@@ -59,16 +59,50 @@ export class SalleFormComponent implements OnInit {
     responsablesIds: []
   });
 
-  ngOnInit(): void {
-    if (this.authService.isAuthenticated()) {
-      this.loadDatacenters();
-      this.loadResponsables();
-      const id = this.route.snapshot.paramMap.get('id');
-      if (id) {
-        this.salleId.set(+id);
-        this.isEditMode.set(true);
-        this.loadSalle(+id);
-      }
+ ngOnInit(): void {
+  if (this.authService.isAuthenticated()) {
+    this.loadDatacenters();
+    this.loadResponsables();
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      // Mode édition
+      this.salleId.set(+id);
+      this.isEditMode.set(true);
+      this.loadSalle(+id);
+    } else {
+      // Mode création : récupérer le dcId si présent
+      const dcId = this.getDcIdFromRoute();
+      this.resetSalleForm(dcId);
+    }
+  }
+}
+
+// Extraire la logique dcId pour la réutiliser
+private getDcIdFromRoute(): number | undefined {
+  const dcIdParam = this.route.snapshot.paramMap.get('dcId');
+  const dcIdQuery = this.route.snapshot.queryParamMap.get('dcId');
+  const parsedDcId = Number(dcIdParam || dcIdQuery);
+  return (dcIdParam || dcIdQuery) && Number.isFinite(parsedDcId) && parsedDcId > 0
+    ? parsedDcId
+    : undefined;
+}
+
+  loadDataCenterId(): void {
+    // Essayer le paramètre de route /salles/new/:dcId
+    const dcIdParam = this.route.snapshot.paramMap.get('dcId');
+    // Essayer le queryParam ?dcId=123
+    const dcIdQuery = this.route.snapshot.queryParamMap.get('dcId');
+
+    const dcId = dcIdParam || dcIdQuery;
+    const parsedDcId = Number(dcId);
+
+    if (dcId && Number.isFinite(parsedDcId) && parsedDcId > 0) {
+      console.log('dcId trouve:', parsedDcId);
+      this.updateField('dataCenterId', parsedDcId);
+    } else {
+      console.warn('Aucun dcId valide trouve dans la route');
+      // Ne pas rediriger automatiquement, laisser l'utilisateur choisir
     }
   }
 
@@ -104,6 +138,14 @@ export class SalleFormComponent implements OnInit {
     this.salle.update(s => ({ ...s, [field]: value }));
   }
 
+  parseNullableNumber(value: string): number | undefined {
+    if (value === null || value === undefined || value.trim() === '') {
+      return undefined;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
   toggleResponsable(id: number): void {
     this.selectedResponsableIds.update(ids =>
       ids.includes(id) ? ids.filter(i => i !== id) : [...ids, id]
@@ -123,6 +165,17 @@ export class SalleFormComponent implements OnInit {
       reader.onload = (e) => this.photoPreview.set(e.target?.result as string);
       reader.readAsDataURL(file);
     }
+  }
+
+  // Validation du formulaire
+  isFormValid(): boolean {
+    const data = this.salle();
+    // En mode création, vérifier que dataCenterId est sélectionné
+    if (!this.isEditMode() && !data.dataCenterId) {
+      return false;
+    }
+    // Toujours vérifier que le nom est présent
+    return !!data.nomSalle;
   }
 
   // Méthodes pour les notifications
@@ -188,47 +241,99 @@ export class SalleFormComponent implements OnInit {
     });
   }
 
-  onSubmit(): void {
-    const data = this.salle();
-    if (!data.nomSalle || !data.dataCenterId) {
-      this.showErrorMessage('Veuillez remplir tous les champs obligatoires');
-      return;
-    }
+ onSubmit(): void {
+  const data = this.salle();
 
-    this.submitLoading.set(true);
-    const payload = { ...data, responsablesIds: this.selectedResponsableIds() };
-
-    const req = this.isEditMode() && this.salleId()
-      ? this.salleService.update(this.salleId()!, payload, this.selectedPhoto() ?? undefined)
-      : this.salleService.create(payload, this.selectedPhoto() ?? undefined);
-
-    req.subscribe({
-      next: () => {
-        this.submitLoading.set(false);
-        const action = this.isEditMode() ? 'modifiée' : 'créée';
-        this.showSuccessMessage(`Salle "${data.nomSalle}" ${action} avec succès`);
-
-        setTimeout(() => {
-          if (data.dataCenterId) {
-            this.router.navigate(['/salles'], {
-              queryParams: {
-                dcId: data.dataCenterId,
-                dcName: this.datacenters().find(dc => dc.id === data.dataCenterId)?.nomDC
-              }
-            });
-          } else {
-            this.router.navigate(['/salles']);
-          }
-        }, 1500);
-      },
-      error: (err) => {
-        this.submitLoading.set(false);
-        this.showErrorMessage(err.error?.message || 'Erreur lors de l\'enregistrement');
-      }
-    });
+  // 🔹 Validation des champs obligatoires
+  if (!data.nomSalle) {
+    this.showErrorMessage('Veuillez remplir le nom de la salle');
+    return;
   }
+
+  if (!this.isEditMode() && !data.dataCenterId) {
+    this.showErrorMessage('Veuillez sélectionner un Data Center');
+    return;
+  }
+
+  this.submitLoading.set(true);
+
+  // 🔹 Payload strict
+  const payload: Salle = {
+    nomSalle: data.nomSalle,
+    dataCenterId: data.dataCenterId,
+    typeSalle: data.typeSalle,
+    nombreRangee: data.nombreRangee,
+    etatSalle: data.etatSalle,
+    dimensionLongueur: data.dimensionLongueur,
+    dimensionLargeur: data.dimensionLargeur,
+    dimensionHauteur: data.dimensionHauteur,
+    dimensionFauxPlafondHauteur: data.dimensionFauxPlafondHauteur,
+    dimensionFauxPlancherHauteur: data.dimensionFauxPlancherHauteur,
+    responsablesIds: this.selectedResponsableIds()
+  };
+
+  // 🔹 Appel du service
+  const req = this.isEditMode() && this.salleId()
+    ? this.salleService.update(this.salleId()!, payload, this.selectedPhoto() ?? undefined)
+    : this.salleService.create(payload, this.selectedPhoto() ?? undefined);
+
+  req.subscribe({
+    next: () => this.handleSubmitSuccess(),
+    error: (err) => this.handleSubmitError(err)
+  });
+}
+
+// 🔹 Gestion du succès
+private handleSubmitSuccess(): void {
+  this.submitLoading.set(false);
+  const action = this.isEditMode() ? 'modifiée' : 'créée';
+  this.showSuccessMessage(`Salle "${this.salle().nomSalle}" ${action} avec succès`);
+
+  setTimeout(() => {
+    const dcId = this.salle().dataCenterId;
+    if (dcId) {
+      this.router.navigate(['/salles'], {
+        queryParams: {
+          dcId,
+          dcName: this.datacenters().find(dc => dc.id === dcId)?.nomDC
+        }
+      });
+    } else {
+      this.router.navigate(['/salles']);
+    }
+  }, 1500);
+}
+
+// 🔹 Gestion de l'erreur
+private handleSubmitError(err: any): void {
+  this.submitLoading.set(false);
+  this.showErrorMessage(err.error?.message || 'Erreur lors de l\'enregistrement');
+}
 
   cancel(): void {
     this.location.back();
   }
+
+  getDataCenterName(id: number | undefined): string {
+    if (!id) return 'Non défini';
+    const dc = this.datacenters().find(d => d.id === id);
+    return dc ? `${dc.nomDC} (${dc.codeSite})` : 'Inconnu';
+  }
+
+  resetSalleForm(dcId?: number): void {
+  this.salle.set({
+    nomSalle: '',
+    dataCenterId: dcId,
+    typeSalle: 'SALLE_SERVEUR',
+    nombreRangee: undefined,
+    etatSalle: 'ACTIF',
+    responsablesIds: []
+  });
+  this.selectedResponsableIds.set([]);
+  this.selectedPhoto.set(null);
+  this.photoPreview.set('');
+  this.photoFileName.set('');
 }
+}
+
+

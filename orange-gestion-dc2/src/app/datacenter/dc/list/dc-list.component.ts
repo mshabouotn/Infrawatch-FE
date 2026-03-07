@@ -12,7 +12,7 @@ import { SalleService } from '../../services/salle.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './dc-list.component.html',
-  styleUrl: './dc-list.component.scss'
+  styleUrls: ['./dc-list.component.scss']
 })
 export class DcListComponent implements OnInit {
   private dcService = inject(DatacenterService);
@@ -28,7 +28,7 @@ export class DcListComponent implements OnInit {
   allSalles = signal<Salle[]>([]);
   salles = signal<Salle[]>([]);
 
-  // Nouveaux signaux pour la modal et les notifications
+  // Modal et notifications
   showDeleteModal = signal(false);
   dcToDelete = signal<DataCenter | null>(null);
   showNotification = signal(false);
@@ -38,35 +38,19 @@ export class DcListComponent implements OnInit {
 
   filteredDCs = computed(() => {
     return this.datacenters().filter(dc => {
-      const matchSearch = dc.nomDC.toLowerCase().includes(this.searchTerm().toLowerCase()) ||
+      const matchSearch =
+        (dc.nomDC || '').toLowerCase().includes(this.searchTerm().toLowerCase()) ||
         (dc.codeSite || '').toLowerCase().includes(this.searchTerm().toLowerCase());
-      const matchEtat = this.selectedEtat() === 'ALL' || dc.etat === this.selectedEtat();
-      return matchSearch && matchEtat;
+      return matchSearch;
     });
   });
-
-  isAdmin(): boolean {
-    const role = this.authService.getRole();
-    return role === 'ADMIN' || role === 'ROLE_ADMIN';
-  }
 
   ngOnInit(): void {
     this.loadDCs();
     this.loadSalles();
   }
 
-  loadSalles(): void {
-    this.salleService.findAll().subscribe({
-      next: (data) => {
-        console.log('Salles reçues:', data);
-        this.salles.set(data);
-      },
-      error: (err) => {
-        console.error('Erreur chargement salles', err);
-      }
-    });
-  }
-
+  // ── Récupération des DCs et salles ──
   loadDCs(): void {
     this.loading.set(true);
     this.dcService.findAll().subscribe({
@@ -74,19 +58,114 @@ export class DcListComponent implements OnInit {
         this.datacenters.set(data);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: () => {
+        // Fallback pour les roles non-admin si /datacenters est refuse :
+        // reconstruire une liste minimale des DC a partir des salles visibles.
+        this.salleService.findAll().subscribe({
+          next: (salles) => {
+            const unique = new Map<number, DataCenter>();
+
+            for (const s of salles) {
+              if (!s.dataCenterId) continue;
+              if (!unique.has(s.dataCenterId)) {
+                unique.set(s.dataCenterId, {
+                  id: s.dataCenterId,
+                  nomDC: (s.nomDataCenter || `DataCenter #${s.dataCenterId}`).trim(),
+                  nombreSalleServeur: 0
+                });
+              }
+            }
+
+            this.datacenters.set(Array.from(unique.values()));
+            this.loading.set(false);
+          },
+          error: () => this.loading.set(false)
+        });
+      }
     });
   }
 
+  loadSalles(): void {
+    this.salleService.findAll().subscribe({
+      next: (data) => this.salles.set(data),
+      error: (err) => console.error('Erreur chargement salles', err)
+    });
+  }
+
+  // ── Navigation ──
   viewSalles(dc: DataCenter): void {
     this.router.navigate(['/salles'], { queryParams: { dcId: dc.id, dcName: dc.nomDC } });
   }
 
-  getPdfUrl(planDC: string): string {
-    return `http://localhost:8086/uploads/${planDC}`;
+  goHome(): void {
+    this.router.navigate(['/home']);
   }
 
-  // Méthodes pour la modal de confirmation
+  logout(): void {
+    this.authService.logout();
+  }
+
+  // ── PDF ──
+  private normalizeDocuments(input?: string[] | string | null): string[] {
+    if (!input) return [];
+
+    if (Array.isArray(input)) {
+      return input.filter(Boolean).map(d => d.trim()).filter(Boolean);
+    }
+
+    return input
+      .split(',')
+      .map(d => d.trim())
+      .filter(Boolean);
+  }
+
+  getDocumentCount(documents?: string[] | string | null): number {
+    return this.normalizeDocuments(documents).length;
+  }
+
+  getDocumentsList(documents?: string[] | string | null): string[] {
+    return this.normalizeDocuments(documents);
+  }
+
+  getFirstDocument(documents?: string[] | string | null): string | null {
+    const normalized = this.normalizeDocuments(documents);
+    return normalized.length > 0 ? normalized[0] : null;
+  }
+
+  getDocumentFileName(document?: string | null): string {
+    if (!document) return 'document';
+    const clean = document.split('?')[0].replace(/\\/g, '/');
+    const parts = clean.split('/');
+    const rawName = parts[parts.length - 1] || 'document';
+    return this.extractFriendlyFileName(rawName);
+  }
+
+  private extractFriendlyFileName(rawName: string): string {
+    const patterns = [
+      /^\d{10,}[_-](.+)$/i,
+      /^[a-f0-9]{8,}[_-](.+)$/i,
+      /^[a-f0-9]{8}-[a-f0-9-]{27,}[_-](.+)$/i
+    ];
+
+    for (const pattern of patterns) {
+      const match = rawName.match(pattern);
+      if (match?.[1]) return match[1];
+    }
+
+    return rawName;
+  }
+
+  getdocumentsUrl(document?: string | null): string | null {
+    if (!document) return null;
+    return `http://localhost:8086/uploads/${document}`;
+  }
+
+  isValidUrl(url?: string): boolean {
+    if (!url) return false;
+    return url.startsWith('http://') || url.startsWith('https://');
+  }
+
+  // ── Modal de suppression ──
   confirmDelete(dc: DataCenter): void {
     this.dcToDelete.set(dc);
     this.showDeleteModal.set(true);
@@ -97,21 +176,17 @@ export class DcListComponent implements OnInit {
     this.dcToDelete.set(null);
   }
 
-  // Méthode de suppression avec confirmation
   confirmDeleteAction(): void {
     const dc = this.dcToDelete();
-    if (!dc || !dc.id) return;
+    if (!dc?.id) return;
 
     this.deleteLoading.set(dc.id);
     this.dcService.delete(dc.id).subscribe({
       next: () => {
-        // Mettre à jour la liste
         this.datacenters.update(list => list.filter(d => d.id !== dc.id));
         this.deleteLoading.set(null);
         this.showDeleteModal.set(false);
         this.dcToDelete.set(null);
-
-        // Afficher le message de succès
         this.showSuccessMessage(`Data center "${dc.nomDC}" supprimé avec succès`);
       },
       error: (err) => {
@@ -122,7 +197,7 @@ export class DcListComponent implements OnInit {
     });
   }
 
-  // Méthodes pour les notifications
+  // ── Notifications ──
   showSuccessMessage(message: string): void {
     this.notificationMessage.set(message);
     this.notificationType.set('success');
@@ -139,30 +214,22 @@ export class DcListComponent implements OnInit {
 
   hideNotification(): void {
     this.showNotification.set(false);
-    if (this.notificationTimeout) {
-      clearTimeout(this.notificationTimeout);
-    }
+    if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
   }
 
   private autoHideNotification(): void {
-    if (this.notificationTimeout) {
-      clearTimeout(this.notificationTimeout);
-    }
-    this.notificationTimeout = setTimeout(() => {
-      this.hideNotification();
-    }, 5000); // Disparaît après 5 secondes
+    if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
+    this.notificationTimeout = setTimeout(() => this.hideNotification(), 5000);
   }
 
-  getNombreSallesParDC(dcId: number | undefined): number {
+  // ── Utilitaires ──
+  isAdmin(): boolean {
+    const role = this.authService.getRole();
+    return role === 'ADMIN' || role === 'ROLE_ADMIN';
+  }
+
+  getNombreSallesParDC(dcId?: number): number {
     if (!dcId) return 0;
     return this.salles().filter(s => s.dataCenterId === dcId).length;
-  }
-
-  logout(): void {
-    this.authService.logout();
-  }
-
-  goHome(): void {
-    this.router.navigate(['/home']);
   }
 }

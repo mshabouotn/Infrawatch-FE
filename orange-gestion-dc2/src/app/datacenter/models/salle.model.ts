@@ -9,6 +9,7 @@ export interface Salle {
   dataCenterId?: number;
   nomDataCenter?: string;
   typeSalle?: string;
+  nombreRangee?: number;
   dimensionLongueur?: number;
   dimensionLargeur?: number;
   dimensionHauteur?: number;

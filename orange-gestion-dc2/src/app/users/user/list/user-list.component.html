@@ -1,39 +1,15 @@
 <div class="page-container">
-  <header class="page-header">
-    <div class="header-content">
-      <div class="header-left">
-        <div class="logo">
-          <a routerLink="/home" title="Retour à l’accueil">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Orange_logo.svg/200px-Orange_logo.svg.png" alt="Orange Tunisie" />
-          </a>
-        </div>
-        <div>
-          <h1>Gestion des Utilisateurs</h1>
-          <p class="subtitle">Orange Tunisie - Salles DC</p>
-        </div>
-      </div>
       <div class="header-actions">
-        <button (click)="goHome()" class="btn-back">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"/>
-          </svg>
-          Accueil
-        </button>
         <a routerLink="/users/new" class="btn btn-primary">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
           </svg>
           Nouvel utilisateur
         </a>
-        <button (click)="logout()" class="btn btn-logout">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"/>
-          </svg>
-          Déconnexion
-        </button>
+
       </div>
-    </div>
-  </header>
+
+
 
   <main class="content">
     @if (loading()) {
@@ -72,7 +48,7 @@
             <option value="ALL">Tous les rôles</option>
             <option value="ADMIN">Administrateur</option>
             <option value="RESPONSABLE">Responsable de salle</option>
-            <option value="TECH">Equipe technique</option>
+            <option value="VISITEUR">Visiteur</option>
           </select>
         </div>
         <div class="results-count">
@@ -84,7 +60,6 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Nom complet</th>
               <th>Email</th>
               <th>Rôle</th>
@@ -95,14 +70,18 @@
           <tbody>
             @for (user of filteredUsers(); track user.id) {
               <tr>
-                <td><span class="id-badge">{{ user.id }}</span></td>
                 <td class="user-name">
                   <div class="avatar">{{ user.fullName.charAt(0).toUpperCase() }}</div>
                   <span>{{ user.fullName }}</span>
                 </td>
                 <td class="email">{{ user.email }}</td>
                 <td>
-                  <span class="badge" [class.badge-admin]="user.role === 'ADMIN'" [class.badge-user]="user.role === 'RESPONSABLE'" [class.badge-user]="user.role === 'TECH'">
+                  <span
+                    class="badge"
+                    [class.badge-admin]="user.role === 'ADMIN'"
+                    [class.badge-responsable]="user.role === 'RESPONSABLE'"
+                    [class.badge-user]="user.role === 'VISITEUR'"
+                  >
                     <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
                       @if (user.role === 'ADMIN') {
                         <path fill-rule="evenodd" d="M9.243 3.03a1 1 0 01.727 1.213L9.53 6h2.94l.56-2.243a1 1 0 111.94.486L14.53 6H17a1 1 0 110 2h-2.97l-1 4H15a1 1 0 110 2h-2.47l-.56 2.242a1 1 0 11-1.94-.485L10.47 14H7.53l-.56 2.242a1 1 0 11-1.94-.485L5.47 14H3a1 1 0 110-2h2.97l1-4H5a1 1 0 110-2h2.47l.56-2.243a1 1 0 011.213-.727zM9.03 8l-1 4h2.938l1-4H9.031z"/>

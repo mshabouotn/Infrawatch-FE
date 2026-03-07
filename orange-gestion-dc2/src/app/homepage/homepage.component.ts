@@ -41,16 +41,20 @@ export class HomepageComponent implements OnInit {
   notificationType = signal<'success' | 'error'>('success');
   private notificationTimeout: any;
 
-  totalActifs = computed(() => this.datacenters().filter(dc => dc.etat === 'ACTIF').length);
-  totalInactifs = computed(() => this.datacenters().filter(dc => dc.etat === 'INACTIF').length);
+
   totalSalles = computed(() => this.salles().length);
 
+
+  // atob = ASCII to Binary (décode le base64)
+    // Résultat : '{"sub":"123"}'
+  //json parse  ← OBJET JAVASCRIPT UTILISABLE
+  // Résultat : { sub: "123" }  ← OBJET JAVASCRIPT UTILISABLE
   ngOnInit(): void {
     const token = this.authService.getToken();
     if (token) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
-        this.role.set(payload.role || payload.roles?.[0] || '');
+        this.role.set(payload.role || payload.roles?.[0] || '');   // = undefined (pas d'erreur) si payload.roles nexiste pas
         this.email.set(payload.fullName || payload.sub);
       } catch {}
     }
@@ -100,7 +104,7 @@ export class HomepageComponent implements OnInit {
   }
 
   isTech(): boolean {
-    return this.role() === 'ROLE_TECH' || this.role() === 'TECH';
+    return this.role() === 'ROLE_VISITEUR' || this.role() === 'VISITEUR';
   }
 
   logout(): void {
@@ -135,6 +139,11 @@ export class HomepageComponent implements OnInit {
     this.showDeleteModal.set(false);
     this.dcToDelete.set(null);
   }
+
+  isValidUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return url.startsWith('http://') || url.startsWith('https://');
+}
 
   // Méthode de suppression avec confirmation
   confirmDeleteAction(): void {
