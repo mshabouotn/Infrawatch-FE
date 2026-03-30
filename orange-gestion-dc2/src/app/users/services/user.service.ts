@@ -7,6 +7,7 @@ import {  User } from '../user.model';
 export class UserService {
   private http = inject(HttpClient);
   private readonly API_URL = 'http://localhost:8086/api/admin/users';
+   private readonly AUTH_URL = 'http://localhost:8086/api/auth';
 
   findAll(): Observable<User[]> {
     return this.http.get<User[]>(this.API_URL);
@@ -29,5 +30,15 @@ export class UserService {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.API_URL}/${id}`);
   }
+
+
+   verifyPassword(email: string, password: string): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>(
+      `${this.AUTH_URL}/login`,
+      { email, password }
+    );
+  }
+
+
 
 }

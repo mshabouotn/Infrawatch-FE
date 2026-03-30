@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, Router, ActivatedRoute } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute, RouterModule } from '@angular/router';
 
 import { AuthService } from '../../../auth/services/auth.service';
 import { SalleService } from '../../services/salle.service';
@@ -8,11 +8,12 @@ import { DatacenterService } from '../../services/datacenter.service';
 
 import { Salle, TYPE_SALLE_OPTIONS } from '../../models/salle.model';
 import { DataCenter } from '../../models/datacenter.model';
+import { ExportExcelComponent } from '../../export-excel.component';
 
 @Component({
   selector: 'app-salle-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink,ExportExcelComponent,RouterModule],
   templateUrl: './salle-list.component.html',
   styleUrl: './salle-list.component.scss'
 })

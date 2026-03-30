@@ -1,0 +1,222 @@
+<div class="sd">
+<div class="sd-header-bar">
+  <div class="sd-header-left">
+    <button class="sd-back-btn" (click)="goBack()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.5">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Retour aux datacenters
+    </button>
+
+    <div class="sd-header-divider"></div>
+
+    <div *ngIf="dc()">
+      <div class="sd-breadcrumb">
+        <span class="sd-crumb">Vue Globale</span>
+        <span class="sd-crumb-sep">›</span>
+        <span class="sd-crumb active">{{ dc()!.nomDC }}</span>
+        <span class="sd-crumb-sep">›</span>
+        <span class="sd-crumb active">Salles Serveurs</span>
+      </div>
+
+    </div>
+  </div>
+
+  <a *ngIf="isAdmin()" routerLink="/salles/new" class="sd-new-btn">
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd"
+        d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
+    </svg>
+    Nouvelle Salle
+  </a>
+</div>
+
+  <!-- Loading -->
+  <div class="sd-loading" *ngIf="loading()">
+    <div class="sd-spinner"></div>
+    <span>Connexion au flux temps réel…</span>
+  </div>
+
+  <ng-container *ngIf="dc() && !loading()">
+
+    <!-- Charts globaux du DC -->
+    <div class="sd-section-label">Taux d'occupation — {{ dc()!.nomDC }}</div>
+    <div class="sd-global-row" *ngIf="chartsReady">
+
+      <div class="sd-pie-card">
+        <div class="sd-pie-wrap">
+          <apx-chart
+            *ngIf="globalRackChart?.series"
+            [series]="globalRackChart!.series!"
+            [chart]="globalRackChart!.chart!"
+            [labels]="globalRackChart!.labels!"
+            [colors]="globalRackChart!.colors!"
+            [plotOptions]="globalRackChart!.plotOptions!"
+            [dataLabels]="globalRackChart!.dataLabels!"
+            [stroke]="globalRackChart!.stroke!"
+            [legend]="globalRackChart!.legend!"
+            [tooltip]="globalRackChart!.tooltip!">
+          </apx-chart>
+        </div>
+        <div class="sd-pie-info">
+          <div class="sd-pie-title">Racks — {{ dc()!.nomDC }}</div>
+          <div class="sd-pie-legend">
+            <div class="sd-leg-item">
+              <span class="sd-dot" style="background:#8a0404"></span>
+              <span class="sd-leg-lbl">Occupés</span>
+              <span class="sd-leg-pct">{{ dc()!.tauxRacksOccupes }}%</span>
+              <span class="sd-leg-n">({{ dc()!.racksOccupes }})</span>
+            </div>
+            <div class="sd-leg-item">
+              <span class="sd-dot" style="background:#f59e0b"></span>
+              <span class="sd-leg-lbl">Réservés</span>
+              <span class="sd-leg-pct">{{ dc()!.tauxRacksReserves }}%</span>
+              <span class="sd-leg-n">({{ dc()!.racksReserves }})</span>
+            </div>
+            <div class="sd-leg-item">
+              <span class="sd-dot" style="background:#10b981"></span>
+              <span class="sd-leg-lbl">Libres</span>
+              <span class="sd-leg-pct">{{ dc()!.tauxRacksLibres }}%</span>
+              <span class="sd-leg-n">({{ dc()!.racksLibres }})</span>
+            </div>
+          </div>
+          <div class="sd-pie-total">Total : <strong>{{ dc()!.totalRacks }}</strong> racks</div>
+        </div>
+      </div>
+
+      <div class="sd-pie-card">
+        <div class="sd-pie-wrap">
+          <apx-chart
+            *ngIf="globalUChart?.series"
+            [series]="globalUChart!.series!"
+            [chart]="globalUChart!.chart!"
+            [labels]="globalUChart!.labels!"
+            [colors]="globalUChart!.colors!"
+            [plotOptions]="globalUChart!.plotOptions!"
+            [dataLabels]="globalUChart!.dataLabels!"
+            [stroke]="globalUChart!.stroke!"
+            [legend]="globalUChart!.legend!"
+            [tooltip]="globalUChart!.tooltip!">
+          </apx-chart>
+        </div>
+        <div class="sd-pie-info">
+          <div class="sd-pie-title">Unités U — {{ dc()!.nomDC }}</div>
+          <div class="sd-pie-legend">
+            <div class="sd-leg-item">
+              <span class="sd-dot" style="background:#8b5cf6"></span>
+              <span class="sd-leg-lbl">Occupées</span>
+              <span class="sd-leg-pct">{{ dc()!.tauxUOccupes }}%</span>
+              <span class="sd-leg-n">({{ dc()!.uoccupes }})</span>
+            </div>
+            <div class="sd-leg-item">
+              <span class="sd-dot" style="background:#3b82f6"></span>
+              <span class="sd-leg-lbl">Réservées</span>
+              <span class="sd-leg-pct">{{ dc()!.tauxUReserves }}%</span>
+              <span class="sd-leg-n">({{ dc()!.ureserves }})</span>
+            </div>
+            <div class="sd-leg-item">
+              <span class="sd-dot" style="background:#10b981"></span>
+              <span class="sd-leg-lbl">Libres</span>
+              <span class="sd-leg-pct">{{ dc()!.tauxULibres }}%</span>
+              <span class="sd-leg-n">({{ dc()!.ulibres }})</span>
+            </div>
+          </div>
+          <div class="sd-pie-total">Total : <strong>{{ dc()!.utotal }}</strong> unités U</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Grille des salles -->
+    <div class="sd-section-label">Détail par salle serveur</div>
+    <div class="sd-salle-grid" *ngIf="chartsReady">
+      <div class="sd-salle-card"
+           *ngFor="let salle of dc()!.sallesServeurs ?? []; trackBy: trackById"
+           [class.card-warn]="getAlertLevel(salle.tauxRacksOccupes) === 'warning'"
+           [class.card-danger]="getAlertLevel(salle.tauxRacksOccupes) === 'danger'"
+           (click)="goToSalle(salle.id)"
+     style="cursor: pointer;">
+
+        <div class="sd-salle-head">
+          <div class="sd-salle-name-row">
+            <span class="sd-salle-badge">{{ salle.nomSalle }}</span>
+
+            <span class="sd-alert-chip danger"
+                  *ngIf="getAlertLevel(salle.tauxRacksOccupes) === 'danger'">⚠ Critique</span>
+            <span class="sd-alert-chip warn"
+                  *ngIf="getAlertLevel(salle.tauxRacksOccupes) === 'warning'">⚠ Attention</span>
+          </div>
+          <div class="sd-salle-stats">
+            <span class="sd-stat-chip orange">{{ salle.totalRacks }} racks</span>
+            <span class="sd-stat-chip purple">{{ salle.totalServeurs }} serveurs</span>
+            <span class="sd-stat-chip teal">{{ salle.utotal }} U</span>
+          </div>
+        </div>
+
+        <div class="sd-salle-pies">
+          <div class="sd-salle-pie-col">
+            <div class="sd-salle-pie-lbl">Racks</div>
+            <apx-chart
+              *ngIf="getSalleRackChart(salle.id).series"
+              [series]="getSalleRackChart(salle.id).series!"
+              [chart]="getSalleRackChart(salle.id).chart!"
+              [labels]="getSalleRackChart(salle.id).labels!"
+              [colors]="getSalleRackChart(salle.id).colors!"
+              [plotOptions]="getSalleRackChart(salle.id).plotOptions!"
+              [dataLabels]="getSalleRackChart(salle.id).dataLabels!"
+              [stroke]="getSalleRackChart(salle.id).stroke!"
+              [legend]="getSalleRackChart(salle.id).legend!"
+              [tooltip]="getSalleRackChart(salle.id).tooltip!">
+            </apx-chart>
+
+          </div>
+
+          <div class="sd-salle-pie-col">
+            <div class="sd-salle-pie-lbl">Unités U</div>
+            <apx-chart
+              *ngIf="getSalleUChart(salle.id).series"
+              [series]="getSalleUChart(salle.id).series!"
+              [chart]="getSalleUChart(salle.id).chart!"
+              [labels]="getSalleUChart(salle.id).labels!"
+              [colors]="getSalleUChart(salle.id).colors!"
+              [plotOptions]="getSalleUChart(salle.id).plotOptions!"
+              [dataLabels]="getSalleUChart(salle.id).dataLabels!"
+              [stroke]="getSalleUChart(salle.id).stroke!"
+              [legend]="getSalleUChart(salle.id).legend!"
+              [tooltip]="getSalleUChart(salle.id).tooltip!">
+            </apx-chart>
+
+          </div>
+        </div>
+
+        <div class="sd-salle-footer">
+          <div class="sd-progress-row">
+            <span class="sd-prog-lbl">Racks occupés</span>
+            <div class="sd-prog-bar-wrap">
+              <div class="sd-prog-bar"
+                   [style.width.%]="salle.tauxRacksOccupes"
+                   [class.bar-warn]="getAlertLevel(salle.tauxRacksOccupes) === 'warning'"
+                   [class.bar-danger]="getAlertLevel(salle.tauxRacksOccupes) === 'danger'">
+              </div>
+            </div>
+            <span class="sd-prog-val">{{ salle.tauxRacksOccupes }}%</span>
+          </div>
+          <div class="sd-progress-row">
+            <span class="sd-prog-lbl">Unités U occupées</span>
+            <div class="sd-prog-bar-wrap">
+              <div class="sd-prog-bar u-bar"
+                   [style.width.%]="salle.tauxUOccupes"
+                   [class.bar-warn]="getAlertLevel(salle.tauxUOccupes) === 'warning'"
+                   [class.bar-danger]="getAlertLevel(salle.tauxUOccupes) === 'danger'">
+              </div>
+            </div>
+            <span class="sd-prog-val">{{ salle.tauxUOccupes }}%</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+</div>

@@ -11,6 +11,8 @@
     </div>
   }
 
+
+
   <main class="content">
     <!-- Notification -->
     @if (showNotification()) {
@@ -42,6 +44,12 @@
           />
         </div>
         <div class="results-count">{{ filteredDCs().length }} résultat(s)</div>
+        <div class="export-container">
+  <app-export-excel
+    [data]="filteredDCs()"
+    [fileName]="'DataCenters'">
+  </app-export-excel>
+</div>
       </div>
 
       @if (filteredDCs().length === 0) {
@@ -64,16 +72,19 @@
               <tr>
                 <th class="col-nom">NOM DU DC</th>
                 <th class="col-code">CODE SITE</th>
-                <th class="col-localisation">Localisation</th>
-                <th class="col-transfo">Capacite Transformateur</th>
-                <th class="col-groupe">Capacité des groupes électrogène</th>
-                <th class="col-citernes">Capacité des citernes à cuve à fioul</th>
-                <th class="col-salles">Nombre des salles Serveurs</th>
-                <th class="col-terrain">Dimension TERRAIN</th>
-                <th class="col-bati">Dimension BÂTIMENT</th>
-                <th class="col-date">Date de mise en Service</th>
+                <th class="col-localisation">Local</th>
+                <th class="col-transfo">Cap.Transfo en KW
+                </th>
+                <th class="col-groupe">Cap.GE en KVA</th>
+                <th class="col-citernes">Cap.CCF</th>
+                <th class="col-salles">Nb. SS</th>
+                <th class="col-terrain">Dim.Terrain</th>
+                <th class="col-bati">Dim.Bât</th>
+                <th class="col-date">Date MS</th>
                 <th class="col-docs">DOCS</th>
+                @if (isAdmin()) {
                 <th class="col-actions">ACTIONS</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -105,8 +116,9 @@
                   </td>
 
                   <!-- Capacités techniques -->
-                  <td class="col-transfo">{{ dc.capaciteTransformateur || '—' }} KW</td>
-                  <td class="col-groupe">{{ dc.capaciteGroupeElectrogene || '—' }} KVA</td>
+                  <td class="col-transfo">{{ dc.capaciteTransformateur || '—' }}</td>
+                  <td class="col-groupe">{{ dc.capaciteGroupeElectrogene || '—' }}
+                  </td>
                   <td class="col-citernes">{{ dc.capaciteCiternes || '—' }} L</td>
 
                   <!-- Nombre de salles -->
@@ -142,7 +154,7 @@
                             </a>
                           }
                         </div>
-                        <span class="docs-count">{{ getDocumentCount(dc.documents) }} doc(s)</span>
+
                       </div>
                     } @else {
                       <span class="text-muted">—</span>
@@ -150,8 +162,9 @@
                   </td>
 
                   <!-- Actions -->
+                   @if (isAdmin()) {
                   <td class="col-actions" (click)="$event.stopPropagation()">
-                    @if (isAdmin()) {
+
                       <div class="action-buttons">
                         <a [routerLink]="['/datacenters/edit', dc.id]" class="action-btn edit" title="Modifier">
                           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
@@ -169,14 +182,14 @@
                           }
                         </button>
                       </div>
-                    } @else {
-                      <span class="view-indicator" title="Cliquer pour voir les salles">👆</span>
-                    }
+
                   </td>
+                }
                 </tr>
               }
             </tbody>
           </table>
+
         </div>
       }
     }

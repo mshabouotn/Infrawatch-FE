@@ -6,11 +6,12 @@ import { DatacenterService } from '../../services/datacenter.service';
 import { DataCenter } from '../../models/datacenter.model';
 import { Salle } from '../../models/salle.model';
 import { SalleService } from '../../services/salle.service';
+import { ExportExcelComponent } from '../../export-excel.component';
 
 @Component({
   selector: 'app-dc-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink,ExportExcelComponent],
   templateUrl: './dc-list.component.html',
   styleUrls: ['./dc-list.component.scss']
 })
@@ -232,4 +233,6 @@ export class DcListComponent implements OnInit {
     if (!dcId) return 0;
     return this.salles().filter(s => s.dataCenterId === dcId).length;
   }
+
+
 }

@@ -7,6 +7,15 @@ import { ResetPasswordComponent } from './auth/reset-password/reset-password.com
 import { adminGuard } from './auth/services/admin.guard';
 import { ImageViewerComponent } from './datacenter/salle/image-viewer.component';
 import { LayoutComponent } from './layout/layout.component';
+import { RackListComponent } from './datacenter/rack/rack-list.component';
+import { RackFormComponent } from './datacenter/rack/form/rack-form.component';
+import { ServeurListComponent } from './datacenter/serveurs/list/serveur-list.component';
+import { ServeurFormComponent } from './datacenter/serveurs/form/serveur-form.component';
+import { ServiceListComponent } from './datacenter/service-serveur/list/service-list.component';
+import { ServiceFormComponent } from './datacenter/service-serveur/form/service-form.component';
+import { SalleViewComponent } from './datacenter/salle-view/salle-view.component';
+import { RangeeListComponent } from './datacenter/rangee/list/rangee-list.component';
+import { RangeeFormComponent } from './datacenter/rangee/form/rangee-form.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -25,14 +34,11 @@ export const routes: Routes = [
       { path: 'users/new', component: UserFormComponent, canActivate: [adminGuard] },
       { path: 'users/edit/:id', component: UserFormComponent, canActivate: [adminGuard] },
 
-      // Homepage (tous rôles authentifiés)
-      {
-        path: 'home',
-        loadComponent: () => import('./homepage/homepage.component').then(m => m.HomepageComponent),
-      },
+
+
       {
         path: 'profile',
-        loadComponent: () => import('./homepage/MAJ_profil/profile.component').then(m => m.ProfileComponent),
+        loadComponent: () => import('./layout/MAJ_profil/profile.component').then(m => m.ProfileComponent),
       },
 
       // Data Centers
@@ -71,6 +77,96 @@ export const routes: Routes = [
         loadComponent: () => import('./datacenter/salle/form/salle-form.component').then(m => m.SalleFormComponent),
         canActivate: [adminGuard]
       },
+
+      {
+    path: 'racks',
+    component: RackListComponent,
+
+  },
+
+  {
+    path: 'racks/new',
+    component: RackFormComponent,
+
+  },
+  {
+    path: 'racks/edit/:id',
+    component: RackFormComponent,
+
+  },
+
+  // ---- SERVEURS ----
+  {
+    path: 'serveurs',
+    component: ServeurListComponent,
+
+  },
+  {
+    path: 'serveurs/new',
+    component: ServeurFormComponent,
+
+  },
+  {
+    path: 'serveurs/edit/:id',
+    component: ServeurFormComponent,
+
+  },
+
+  // Routes services
+{
+  path: 'services',
+  component: ServiceListComponent,
+  canActivate: [adminGuard]
+},
+{
+  path: 'services/new',     // Admin uniquement (vérifié dans le composant)
+  component: ServiceFormComponent,
+  canActivate: [adminGuard]
+},
+{
+  path: 'services/edit/:id', // Admin uniquement (vérifié dans le composant)
+  component: ServiceFormComponent,
+  canActivate: [adminGuard]
+},{
+  path: 'salleview/:id',
+  component: SalleViewComponent
+}
+,
+{
+  path: 'rangee',
+  component:RangeeListComponent,
+  runGuardsAndResolvers: 'always'
+
+},
+{ path: 'rangees/new',      component: RangeeFormComponent  },
+{ path: 'rangees/edit/:id', component: RangeeFormComponent },
+
+{
+path: 'dashboard',
+loadComponent: () =>
+import('./dashboard/dashboard.component')
+.then(m => m.DashboardComponent)
+},
+
+{
+    path: 'datacenter/:id/salles',
+    loadComponent: () =>
+      import('./dashboard/salle-dashboard.component')
+        .then(m => m.SalleDashboardComponent)
+  },
+
+  {
+    path: 'sallesview/:id',
+    loadComponent: () =>
+      import('./datacenter/salle-view/salle-view.component').then(m => m.SalleViewComponent)
+  },
+  {
+    path: '',
+    redirectTo: 'dashboard',
+    pathMatch: 'full'
+  }
+
+
     ]
   },
 

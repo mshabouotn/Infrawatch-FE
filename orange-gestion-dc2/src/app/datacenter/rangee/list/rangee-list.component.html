@@ -1,0 +1,211 @@
+<div class="rangee-container">
+
+  <!-- ══════════════ FILTRES EN CASCADE ══════════════ -->
+  <div class="filters-bar">
+
+    <!-- Recherche texte libre -->
+    <div class="filter-group filter-group--search">
+
+      <div class="search-wrapper">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Nom de la rangée..."
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value); onSearch()"
+        />
+        <button class="clear-btn" *ngIf="searchTerm()" (click)="searchTerm.set(''); onSearch()">✕</button>
+      </div>
+    </div>
+
+
+    <!-- Filtre Data Center -->
+    <div class="filter-group">
+      <label class="filter-label">
+        <span class="filter-label-icon"></span> Data Center
+      </label>
+      <div class="select-wrapper">
+        <select
+          class="filter-select"
+          [value]="selectedDcId()"
+          (change)="onDcChange($any($event.target).value)"
+        >
+          <option value="ALL">— Tous les DC —</option>
+          <option *ngFor="let dc of datacenters()" [value]="dc.id">
+            {{ dc.nomDC }}
+          </option>
+        </select>
+
+      </div>
+    </div>
+
+
+
+    <!-- Filtre Salle -->
+    <div class="filter-group" [class.filter-disabled]="selectedDcId() === 'ALL'">
+      <label class="filter-label">
+        <span class="filter-label-icon"></span> Salle Serveur
+        <span class="filter-count" *ngIf="selectedDcId() !== 'ALL'">
+          ({{ filteredSalles().length }})
+        </span>
+      </label>
+      <div class="select-wrapper">
+        <select
+          class="filter-select"
+          [value]="selectedSalleId()"
+          (change)="onSalleChange($any($event.target).value)"
+          [disabled]="selectedDcId() === 'ALL'"
+        >
+          <option value="ALL">— Toutes les salles —</option>
+          <option *ngFor="let salle of filteredSalles()" [value]="salle.id">
+            {{ salle.nomSalle }}
+          </option>
+        </select>
+
+      </div>
+    </div>
+
+
+    <!-- Reset -->
+    <button
+      class="btn btn-reset"
+      *ngIf="hasActiveFilter()"
+      (click)="resetFilters()"
+      title="Réinitialiser les filtres"
+    >↺ Reset</button>
+
+    <!-- ✅ Compteur + Export — toujours visibles, poussés à droite -->
+    <div style="margin-left: auto; display: flex; align-items: flex-end; gap: 10px;">
+      <span class="result-count-badge">{{ filteredRangees().length }} résultat(s)</span>
+      <app-export-excel
+        [data]="filteredRangees()"
+        [fileName]="'Rangees'">
+      </app-export-excel>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ RÉSUMÉ FILTRE ACTIF ══════════════ -->
+  <div class="filter-summary" *ngIf="hasActiveFilter() && !isLoading()">
+
+    <span class="summary-chip" *ngIf="selectedDcId() !== 'ALL'">
+      🖥️ {{ selectedDcNom() }}
+      <button (click)="onDcChange('ALL')">✕</button>
+    </span>
+
+    <span class="summary-chip" *ngIf="selectedSalleId() !== 'ALL'">
+      🏢 {{ selectedSalleNom() }}
+      <button (click)="onSalleChange('ALL')">✕</button>
+    </span>
+
+    <span class="summary-chip" *ngIf="searchTerm()">
+      🔍 "{{ searchTerm() }}"
+      <button (click)="searchTerm.set(''); onSearch()">✕</button>
+    </span>
+
+  </div>
+
+  <!-- ══════════════ LOADING ══════════════ -->
+  <div class="state-card" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>Chargement en cours...</p>
+  </div>
+
+  <!-- ══════════════ ERREUR ══════════════ -->
+  <div class="state-card state-error" *ngIf="!isLoading() && errorMessage()">
+    <span class="state-icon">⚠️</span>
+    <p>{{ errorMessage() }}</p>
+    <button class="btn btn-outline" (click)="loadAll()">🔄 Réessayer</button>
+  </div>
+
+  <!-- ══════════════ VIDE ══════════════ -->
+  <div class="state-card" *ngIf="!isLoading() && !errorMessage() && pagedRangees().length === 0">
+    <span class="state-icon">📭</span>
+    <p *ngIf="hasActiveFilter()">Aucune rangée ne correspond aux filtres sélectionnés.</p>
+    <p *ngIf="!hasActiveFilter()">Aucune rangée disponible.</p>
+    <button class="btn btn-outline" *ngIf="hasActiveFilter()" (click)="resetFilters()">
+      ↺ Réinitialiser les filtres
+    </button>
+  </div>
+
+  <!-- ══════════════ TABLEAU ══════════════ -->
+  <div class="table-wrapper" *ngIf="!isLoading() && !errorMessage() && pagedRangees().length > 0">
+    <table class="rangee-table">
+      <thead>
+        <tr>
+          <th class="sortable" (click)="sortBy('nom')">
+            Nom <span class="sort-icon">{{ getSortIcon('nom') }}</span>
+          </th>
+          <th class="sortable" (click)="sortBy('nombreRack')">
+            Nb. Racks <span class="sort-icon">{{ getSortIcon('nombreRack') }}</span>
+          </th>
+          <th class="sortable" (click)="sortBy('nomSalle')">
+            Salle <span class="sort-icon">{{ getSortIcon('nomSalle') }}</span>
+          </th>
+          <th class="sortable" (click)="sortBy('nomDataCenter')">
+            Data Center <span class="sort-icon">{{ getSortIcon('nomDataCenter') }}</span>
+          </th>
+          @if(isAdmin() || isRespo()){
+            <th>Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let rangee of pagedRangees()">
+
+          <!-- ── Ligne principale ── -->
+          <tr class="main-row" [class.expanded]="isExpanded(rangee)">
+
+            <td><strong class="nom-text">{{ rangee.nom || '—' }}</strong></td>
+
+            <td><span class="count-pill">{{ getRackCount(rangee) }}</span></td>
+
+            <td>
+              <span class="tag tag-salle">
+                {{ rangee.nomSalle || (salles() | getSalleNom: rangee.salleId) || '—' }}
+              </span>
+            </td>
+
+            <td>
+              <span class="tag tag-dc">
+                {{ rangee.nomDataCenter || (datacenters() | getDcNom: rangee.dataCenterId) || '—' }}
+              </span>
+            </td>
+
+           @if(isAdmin() || isRespo()){
+              <td>
+                <div class="actions">
+                  <a class="btn btn-sm btn-edit" [routerLink]="['/rangees/edit', rangee.id]" title="Modifier">✏️</a>
+                  <button class="btn btn-sm btn-delete" (click)="deleteRangee(rangee.id!)" title="Supprimer">🗑️</button>
+                </div>
+              </td>
+            }
+
+          </tr>
+
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══════════════ PAGINATION ══════════════ -->
+  <div class="pagination" *ngIf="totalPages() > 1">
+    <button class="page-btn" (click)="goToPage(safePage() - 1)" [disabled]="safePage() === 1">‹</button>
+    <button
+      class="page-btn"
+      *ngFor="let p of pages()"
+      [class.active]="p === safePage()"
+      (click)="goToPage(p)"
+    >{{ p }}</button>
+    <button class="page-btn" (click)="goToPage(safePage() + 1)" [disabled]="safePage() === totalPages()">›</button>
+  </div>
+
+  <!-- ══════════════ FAB ══════════════ -->
+   @if(isAdmin() || isRespo()){
+  <div class="fab-container">
+    <a class="btn btn-primary" routerLink="/rangees/new">
+      ＋ Nouvelle Rangée
+    </a>
+  </div>
+   }
+</div>

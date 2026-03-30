@@ -1,0 +1,1837 @@
+// ========================
+// VARIABLES - Palette claire et moderne
+// ========================
+$primary: #4361ee;
+$primary-light: #4895ef;
+$primary-soft: #eef2ff;
+$success: #06d6a0;
+$success-light: #d1fae5;
+$danger: #ef476f;
+$danger-light: #ffe4e6;
+$warning: #ffb703;
+$warning-light: #fef9c3;
+$info: #4cc9f0;
+$info-light: #cffafe;
+
+$white: #ffffff;
+$gray-50: #f9fafb;
+$gray-100: #f3f4f6;
+$gray-200: #e5e7eb;
+$gray-300: #d1d5db;
+$gray-400: #9ca3af;
+$gray-500: #6b7280;
+$gray-600: #4b5563;
+$gray-700: #374151;
+$gray-800: #1f2937;
+$gray-900: #111827;
+
+$rack-bg: $white;
+$rack-border: #d1d9e6;
+$rack-header-bg: #f0f4fa;
+$rack-screw: #a0b3c6;
+$rack-u-bg: #f8fafc;
+$rack-u-border: #dde3e9;
+
+$rack-free: #d3f0df;
+$rack-free-border: #5cb85c;
+$rack-free-text: #1e7e34;
+$rack-occupied: #fddfdf;
+$rack-occupied-border: #d9534f;
+$rack-occupied-text: #a94442;
+$rack-reserved: #fff5d6;
+$rack-reserved-border: #f0ad4e;
+$rack-reserved-text: #8a6d3b;
+$rack-selected: #d4d8ff;
+$rack-selected-border: #5a67d8;
+$rack-selected-text: #434190;
+
+// ========================
+// LAYOUT GLOBAL
+// ========================
+.page-container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, $gray-50 0%, $white 100%);
+  position: relative;
+}
+
+// ========================
+// NOTIFICATION
+// ========================
+.notification {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  padding: 1rem 1.5rem;
+  border-radius: 1rem;
+  background: $white;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  z-index: 1000;
+  animation: slideIn 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  max-width: 400px;
+  border-left: 4px solid transparent;
+
+  span {
+    flex: 1;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  &-success {
+    background: linear-gradient(135deg, $success, #05b085);
+    color: $white;
+    border-left-color: #03543f;
+  }
+
+  &-error {
+    background: linear-gradient(135deg, $danger, #dc2626);
+    color: $white;
+    border-left-color: #991b1b;
+  }
+
+  &-close {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    color: $white;
+    transition: all 0.2s;
+    font-weight: 600;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+    }
+  }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%) scale(0.9); opacity: 0; }
+  to { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+// ========================
+// HEADER
+// ========================
+.page-header {
+  background: rgba($white, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba($gray-200, 0.5);
+  padding: 1rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+
+  h1 {
+    flex: 1;
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, $gray-900, $primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0;
+  }
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid $gray-200;
+  background: $white;
+  color: $gray-600;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+
+  &:hover {
+    background: $gray-50;
+    color: $primary;
+    border-color: $primary-light;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba($primary, 0.1);
+  }
+
+  svg { width: 18px; height: 18px; }
+}
+
+.btn-icon-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 0.75rem;
+  border: 1px solid $danger-light;
+  background: $white;
+  color: $danger;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover:not(:disabled) {
+    background: $danger-light;
+    border-color: $danger;
+    color: $danger;
+    transform: scale(1.1) rotate(5deg);
+    box-shadow: 0 10px 15px -3px rgba($danger, 0.2);
+  }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  svg { width: 18px; height: 18px; }
+}
+
+// ========================
+// CONTENU PRINCIPAL
+// ========================
+.content {
+  max-width: 1400px;
+  margin: 2rem auto;
+  padding: 0 2rem;
+}
+
+// ========================
+// LOADING
+// ========================
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 1.5rem;
+
+  p {
+    color: $gray-500;
+    font-size: 1.1rem;
+    margin: 0;
+    font-weight: 500;
+  }
+}
+
+.spinner-large {
+  width: 60px;
+  height: 60px;
+  border: 4px solid $gray-200;
+  border-top-color: $primary;
+  border-right-color: $primary-light;
+  border-radius: 50%;
+  animation: spin 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+}
+
+.spinner-sm {
+  width: 18px; height: 18px;
+  border: 2px solid rgba($white, 0.3);
+  border-top-color: $white;
+  border-right-color: $white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: inline-block;
+}
+
+.spinner-xs {
+  width: 14px; height: 14px;
+  border: 2px solid $gray-200;
+  border-top-color: $primary;
+  border-right-color: $primary-light;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+// ========================
+// FORMULAIRE
+// ========================
+.form-layout {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.form-cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.form-card {
+  background: $white;
+  border-radius: 1.25rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+  padding: 1.75rem;
+  border: 1px solid rgba($gray-200, 0.5);
+  transition: transform 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 25px 30px -5px rgba($primary, 0.1);
+  }
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: $gray-800;
+    margin-bottom: 1.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid $primary-soft;
+
+    svg {
+      color: $primary;
+      width: 22px;
+      height: 22px;
+    }
+  }
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+
+  &:last-child { margin-bottom: 0; }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &.full-width { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $gray-700;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    .required {
+      color: $danger;
+      font-size: 1rem;
+      margin-left: 2px;
+    }
+  }
+
+  input, select, textarea {
+    padding: 0.75rem 1rem;
+    border: 2px solid $gray-200;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    color: $gray-800;
+    background: $white;
+    transition: all 0.2s;
+    font-weight: 500;
+
+    &:hover:not(:disabled) {
+      border-color: $primary-light;
+      background: $primary-soft;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 4px rgba($primary, 0.1);
+    }
+
+    &:disabled {
+      background: $gray-100;
+      cursor: not-allowed;
+      opacity: 0.6;
+      border-color: $gray-300;
+    }
+
+    &::placeholder {
+      color: $gray-400;
+      font-weight: 400;
+    }
+  }
+
+  select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234b5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-position: right 1rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+    padding-right: 2.75rem;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  }
+
+  .hint-text {
+    font-size: 0.8rem;
+    color: $gray-500;
+    margin-top: 0.25rem;
+    background: $gray-100;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    display: inline-block;
+  }
+}
+
+.radio-group {
+  display: flex;
+  gap: 1rem;
+
+  @media (max-width: 500px) {
+    flex-direction: column;
+  }
+}
+
+.radio-option {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 2px solid $gray-200;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: $white;
+
+  &:hover {
+    border-color: $primary-light;
+    background: $primary-soft;
+    transform: scale(1.02);
+  }
+
+  &.active {
+    border-color: $primary;
+    background: $primary-soft;
+    box-shadow: 0 10px 15px -3px rgba($primary, 0.2);
+  }
+
+  input[type="radio"] {
+    margin-top: 4px;
+    flex-shrink: 0;
+    accent-color: $primary;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+
+  .radio-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .radio-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: $gray-800;
+    }
+
+    .radio-desc {
+      font-size: 0.85rem;
+      color: $gray-500;
+    }
+  }
+}
+
+.service-chip-container {
+  margin-top: 0.5rem;
+}
+
+.service-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 1rem;
+  border-radius: 2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 2px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+// ========================
+// RACK SIDEBAR - AMÉLIORÉ
+// ========================
+.rack-sidebar {
+  width: 380px; // Augmenté pour plus de visibilité
+  min-width: 380px;
+  background: $rack-bg;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  align-self: flex-start;
+  position: sticky;
+  top: 90px;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  border: 2px solid $rack-border;
+  box-shadow: 0 25px 35px -8px rgba($primary, 0.2);
+}
+
+.rack-sidebar-header {
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(145deg, $rack-header-bg, $white);
+  border-bottom: 2px solid $primary-light;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .rack-sidebar-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: $gray-800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+
+    svg {
+      color: $primary;
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  .rack-u-total {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: $white;
+    background: linear-gradient(135deg, $primary, $primary-light);
+    padding: 0.3rem 1.2rem;
+    border-radius: 30px;
+    box-shadow: 0 6px 10px -2px rgba($primary, 0.4);
+  }
+}
+
+.rack-legend {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 2px solid $rack-border;
+  background: rgba($primary-soft, 0.3);
+
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: $gray-700;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .leg-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s;
+  display: inline-block;
+  vertical-align: middle;
+
+  &:hover { transform: scale(1.2); }
+
+  &.leg-libre    { background: $success; }
+  &.leg-selected { background: #8b5cf6; }
+}
+}
+
+.selection-summary {
+  padding: 1rem 1.5rem;
+  background: linear-gradient(145deg, $primary-soft, $white);
+  border-bottom: 3px solid $primary;
+  text-align: center;
+
+  .sel-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: $primary;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .sel-value {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: $primary;
+    font-family: 'Monaco', 'Menlo', monospace;
+    line-height: 1.2;
+    text-shadow: 0 2px 4px rgba($primary, 0.2);
+  }
+
+  .sel-detail {
+    font-size: 0.85rem;
+    color: $gray-600;
+    margin-top: 4px;
+    font-weight: 600;
+    background: rgba($white, 0.5);
+    padding: 0.2rem 0.8rem;
+    border-radius: 20px;
+    display: inline-block;
+  }
+}
+
+.rack-loading {
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: $primary;
+  font-size: 1rem;
+  font-weight: 600;
+  background: $primary-soft;
+}
+
+// ========================
+// RACK HEADER / FOOTER
+// ========================
+.rack-header, .rack-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  background: linear-gradient(to right, $rack-header-bg, $white);
+  flex-shrink: 0;
+
+  .rack-header-label, .rack-footer-label {
+    font-size: 12px;
+    font-weight: 900;
+    color: $primary;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  .rack-header-line, .rack-footer-line {
+    flex: 1;
+    height: 3px;
+    background: linear-gradient(to right, $primary, $primary-light, transparent);
+    border-radius: 3px;
+  }
+}
+
+.rack-footer {
+  border-top: 2px solid $rack-border;
+
+  .rack-footer-line {
+    background: linear-gradient(to left, $primary, $primary-light, transparent);
+  }
+}
+
+// ========================
+// RACK BODY - AMÉLIORÉ
+// ========================
+.rack-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+  background: linear-gradient(180deg, rgba($rack-header-bg, 0.2), $white);
+  scroll-behavior: smooth; // Défilement fluide
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: $gray-100;
+    border-radius: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, $primary, $primary-light);
+    border-radius: 10px;
+    border: 2px solid $gray-100;
+
+    &:hover {
+      background: $primary;
+    }
+  }
+}
+
+// ========================
+// SLOT U — Fond plein couleur service
+// ========================
+.rack-u {
+  display: flex;
+  align-items: stretch;
+  height: 42px; // Augmenté pour plus de visibilité
+  min-height: 42px;
+  max-height: 42px;
+  margin: 3px 16px; // Plus d'espace
+  position: relative;
+  border-radius: 10px;
+  overflow: visible;
+  cursor: default;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+
+  // ✅ États de base (sans couleur de service)
+  &--libre {
+    background: $rack-free;
+    border-color: $rack-free-border;
+  }
+
+  &--selected {
+    background: $rack-selected;
+    border: 3px solid $rack-selected-border;
+    box-shadow: 0 0 0 4px rgba($rack-selected-border, 0.3);
+  }
+
+  // ✅ Fallback sans couleur de service
+  &--no-color-occupe {
+    background: $rack-occupied;
+    border-color: $rack-occupied-border;
+  }
+
+  &--no-color-reserve {
+    background: $rack-reserved;
+    border-color: $rack-reserved-border;
+  }
+
+  // ✅ Arrondis des blocs
+  &--block-start {
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    margin-bottom: 1px;
+  }
+
+  &--block-mid {
+    border-radius: 4px;
+    border-top: 1px solid rgba(255,255,255,0.3) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.3) !important;
+    margin-top: 1px;
+    margin-bottom: 1px;
+  }
+
+  &--block-end {
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+    margin-top: 1px;
+  }
+
+  &--block-single {
+    border-radius: 14px;
+  }
+
+  &:hover {
+    filter: brightness(1.08);
+    transform: scaleX(1.02) translateY(-1px);
+    box-shadow: 0 6px 16px rgba($primary, 0.2);
+    z-index: 5;
+  }
+}
+
+// ========================
+// VIS DÉCORATIVES
+// ========================
+.rack-screw-col {
+  width: 20px; // Plus large
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  flex-shrink: 0;
+  padding: 5px 2px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 4px 0 0 4px;
+}
+
+.rack-screw {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, $white, $rack-screw);
+  border: 1px solid rgba(0,0,0,0.2);
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 3px rgba(255,255,255,0.5), 0 1px 2px rgba(0,0,0,0.2);
+}
+
+// ========================
+// NUMÉRO U
+// ========================
+.rack-u-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; // Plus large
+  min-width: 38px;
+  font-size: 13px; // Plus grand
+  font-weight: 800;
+  font-family: 'Monaco', 'Menlo', monospace;
+  background: rgba(0, 0, 0, 0.1);
+  color: $gray-700;
+  border-right: 1px solid rgba(255,255,255,0.5);
+  flex-shrink: 0;
+  z-index: 1;
+  text-shadow: 0 1px 1px rgba(255,255,255,0.5);
+}
+
+// ========================
+// INDICATEUR LATÉRAL
+// ========================
+.rack-u-indicator {
+  width: 5px; // Plus épais
+  height: 100%;
+  flex-shrink: 0;
+
+  &--libre    { background: $success; }
+  &--selected { background: #8b5cf6; }
+  &--occupe   { background: rgba(0,0,0,0.25); }
+  &--reserve  { background: rgba(0,0,0,0.25); }
+}
+
+// ========================
+// CONTENU U
+// ========================
+.rack-u-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  min-width: 0;
+  height: 42px;
+  position: relative;
+}
+
+.rack-state-text {
+  font-size: 12px;
+  font-weight: 700;
+
+  &--libre {
+    color: $rack-free-text;
+    background: rgba($success, 0.25);
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+  }
+
+  &--selected {
+    color: $rack-selected-text;
+    font-weight: 800;
+    background: rgba($rack-selected-border, 0.2);
+    padding: 3px 12px;
+    border-radius: 20px;
+  }
+}
+
+// ========================
+// NOM CENTRÉ DANS LE BLOC - AMÉLIORÉ
+// ========================
+.rack-server-name-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+  padding: 0 10px;
+}
+
+// ✅ Nom en blanc gras avec ombre renforcée
+.rack-server-name-text {
+  font-size: 14px; // Plus grand
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  text-align: center;
+  letter-spacing: 0.05em;
+  color: $white !important;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.6), 0 0 15px rgba(0,0,0,0.3);
+  background: rgba(0, 0, 0, 0.1); // Léger fond pour améliorer le contraste
+  padding: 2px 0;
+  border-radius: 4px;
+}
+
+// ✅ Badge taille amélioré
+.rack-server-size-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 20px;
+  margin-top: 2px;
+  background: rgba(0,0,0,0.4) !important;
+  color: $white !important;
+  border: 1px solid rgba(255,255,255,0.5);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  letter-spacing: 0.05em;
+}
+
+.rack-server-placeholder {
+  width: 100%;
+  height: 100%;
+}
+
+// ========================
+// INFO MESSAGES
+// ========================
+.info-message {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: $primary-soft;
+  border: 2px solid $primary-light;
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: $primary;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    color: $primary;
+    flex-shrink: 0;
+  }
+
+  &.error {
+    background: $danger-light;
+    border-color: $danger;
+    color: $danger;
+
+    svg { color: $danger; }
+  }
+}
+
+// ========================
+// FORM ACTIONS
+// ========================
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+
+  @media (max-width: 640px) {
+    flex-direction: column-reverse;
+    .btn { width: 100%; justify-content: center; }
+  }
+}
+
+// ========================
+// BOUTONS
+// ========================
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 2rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 2px solid transparent;
+  text-decoration: none;
+
+  svg { width: 20px; height: 20px; }
+
+  &-primary {
+    background: linear-gradient(135deg, $primary, $primary-light);
+    color: $white;
+    box-shadow: 0 10px 15px -3px rgba($primary, 0.3);
+
+    &:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 25px -5px rgba($primary, 0.4);
+      filter: brightness(1.1);
+    }
+  }
+
+  &-secondary {
+    background: $white;
+    color: $gray-600;
+    border-color: $gray-200;
+
+    &:hover:not(:disabled) {
+      background: $gray-50;
+      border-color: $primary;
+      color: $primary;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba($primary, 0.1);
+    }
+  }
+
+  &-danger {
+    background: linear-gradient(135deg, $danger, #dc2626);
+    color: $white;
+    box-shadow: 0 10px 15px -3px rgba($danger, 0.3);
+
+    &:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 25px -5px rgba($danger, 0.4);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+}
+
+// ========================
+// MODAL
+// ========================
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modal {
+  background: $white;
+  border-radius: 1.5rem;
+  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 500px;
+  animation: scaleIn 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  border: 2px solid $gray-200;
+}
+
+.modal-header {
+  padding: 1.5rem;
+  border-bottom: 2px solid $gray-100;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  .modal-icon {
+    color: $warning;
+    width: 28px;
+    height: 28px;
+
+    &.warning { color: $warning; }
+  }
+
+  h3 {
+    flex: 1;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: $gray-800;
+    margin: 0;
+  }
+}
+
+.modal-body {
+  padding: 1.5rem;
+  color: $gray-600;
+
+  p {
+    margin: 0 0 1rem 0;
+    line-height: 1.6;
+    font-size: 1rem;
+
+    strong { color: $gray-800; }
+  }
+
+  .warning-text {
+    color: $danger;
+    font-size: 0.95rem;
+    margin: 0;
+    padding: 1rem;
+    background: $danger-light;
+    border-radius: 0.75rem;
+    border-left: 4px solid $danger;
+    font-weight: 500;
+  }
+}
+
+.modal-actions {
+  padding: 1.5rem;
+  border-top: 2px solid $gray-100;
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+
+  .btn {
+    min-width: 140px;
+    justify-content: center;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column-reverse;
+    .btn { width: 100%; }
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+// ========================
+// UTILITAIRES
+// ========================
+.required {
+  color: $danger;
+  font-weight: 700;
+}
+
+// ========================
+// RACK SIDEBAR - AMÉLIORÉ
+// ========================
+.rack-sidebar {
+  width: 400px; // Encore plus large pour mieux voir les blocs
+  min-width: 400px;
+  background: $rack-bg;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  align-self: flex-start;
+  position: sticky;
+  top: 90px;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  border: 2px solid $rack-border;
+  box-shadow: 0 25px 35px -8px rgba($primary, 0.2);
+}
+
+// ========================
+// SLOT U — AMÉLIORÉ POUR LES BLOCS
+// ========================
+.rack-u {
+  display: flex;
+  align-items: stretch;
+  height: 44px; // Légèrement plus haut
+  min-height: 44px;
+  max-height: 44px;
+  margin: 3px 16px;
+  position: relative;
+  border-radius: 8px;
+  overflow: visible;
+  cursor: default;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+
+  // ✅ États de base
+  &--libre {
+    background: $rack-free;
+    border-color: $rack-free-border;
+  }
+
+  &--selected {
+    background: $rack-selected;
+    border: 3px solid $rack-selected-border;
+    box-shadow: 0 0 0 4px rgba($rack-selected-border, 0.3);
+    z-index: 10;
+  }
+
+  // ✅ Fallback sans couleur de service
+  &--no-color-occupe {
+    background: $rack-occupied;
+    border-color: $rack-occupied-border;
+  }
+
+  &--no-color-reserve {
+    background: $rack-reserved;
+    border-color: $rack-reserved-border;
+  }
+
+  // ✅ AMÉLIORATION: Styles de bloc plus visibles
+  &--block-start {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    margin-bottom: 1px;
+    border-top-width: 3px !important;
+    border-top-color: rgba(0, 0, 0, 0.2) !important;
+    position: relative;
+
+    // Indicateur de début de bloc
+    &::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: 20px;
+      right: 20px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 4px 4px 0 0;
+      z-index: 5;
+    }
+  }
+
+  &--block-mid {
+    border-radius: 4px;
+    border-top: 1px solid rgba(255,255,255,0.25) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.25) !important;
+    margin-top: 1px;
+    margin-bottom: 1px;
+    position: relative;
+
+    // Lignes de continuité sur les côtés
+    &::after {
+      content: '';
+      position: absolute;
+      left: -2px;
+      right: -2px;
+      top: 0;
+      bottom: 0;
+      border-left: 2px solid rgba(255, 255, 255, 0.3);
+      border-right: 2px solid rgba(255, 255, 255, 0.3);
+      pointer-events: none;
+      border-radius: 4px;
+    }
+  }
+
+  &--block-end {
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    margin-top: 1px;
+    border-bottom-width: 3px !important;
+    border-bottom-color: rgba(0, 0, 0, 0.2) !important;
+    position: relative;
+
+    // Indicateur de fin de bloc
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 20px;
+      right: 20px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 0 0 4px 4px;
+      z-index: 5;
+    }
+  }
+
+  &--block-single {
+    border-radius: 16px;
+    border-width: 3px !important;
+    border-color: rgba(0, 0, 0, 0.15) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  &:hover {
+    filter: brightness(1.08);
+    transform: scaleX(1.02) translateY(-1px);
+    box-shadow: 0 8px 18px rgba($primary, 0.25);
+    z-index: 20;
+  }
+}
+
+// ========================
+// NUMÉRO U - AMÉLIORÉ POUR BLOCS
+// ========================
+.rack-u-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px; // Plus large
+  min-width: 42px;
+  font-size: 14px;
+  font-weight: 800;
+  font-family: 'Monaco', 'Menlo', monospace;
+  background: rgba(0, 0, 0, 0.15);
+  color: $gray-800;
+  border-right: 1px solid rgba(255,255,255,0.6);
+  flex-shrink: 0;
+  z-index: 2;
+  text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+
+  // Indicateur de début/fin de bloc dans le numéro
+  .rack-u--block-start & {
+    border-top-left-radius: 14px;
+    font-weight: 900;
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.5);
+  }
+
+  .rack-u--block-end & {
+    border-bottom-left-radius: 14px;
+    box-shadow: inset 0 -2px 4px rgba(255,255,255,0.5);
+  }
+
+  .rack-u--block-single & {
+    border-radius: 14px 0 0 14px;
+  }
+}
+
+// ========================
+// VIS DÉCORATIVES - AMÉLIORÉES
+// ========================
+.rack-screw-col {
+  width: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  flex-shrink: 0;
+  padding: 6px 2px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 6px 0 0 6px;
+  z-index: 2;
+
+  // Effet de continuité pour les blocs
+  .rack-u--block-mid & {
+    background: rgba(0, 0, 0, 0.15);
+  }
+}
+
+.rack-screw {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, $white, $rack-screw);
+  border: 1px solid rgba(0,0,0,0.3);
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 4px rgba(255,255,255,0.8), 0 1px 3px rgba(0,0,0,0.3);
+}
+
+// ========================
+// NOM CENTRÉ - SUPER AMÉLIORÉ POUR BLOCS
+// ========================
+/*.rack-server-name-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 30;
+  padding: 0 15px;
+
+  // Animation subtile au survol
+  transition: transform 0.2s;
+  .rack-u:hover & {
+    transform: scale(1.02);
+  }
+}*/
+
+// ✅ Nom super visible avec fond semi-transparent
+.rack-server-name-text {
+  font-size: 15px; // Encore plus grand
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  max-width: 220px;
+  text-align: center;
+  letter-spacing: 0.05em;
+  color: $white !important;
+  text-shadow: 0 3px 8px rgba(0,0,0,0.8), 0 0 20px rgba(0,0,0,0.5);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 4px 12px;
+  border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(2px);
+  line-height: 1.3;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+
+  // Ajustement pour les petits écrans
+  @media (max-width: 1200px) {
+    font-size: 13px;
+    padding: 3px 8px;
+  }
+}
+
+// ✅ Badge taille très visible
+.rack-server-size-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-top: 3px;
+  background: rgba(0,0,0,0.6) !important;
+  color: $white !important;
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(2px);
+}
+
+// ✅ Indicateur de taille du bloc dans la marge
+.rack-block-size-indicator {
+  position: absolute;
+  right: -20px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: $primary;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 12px;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  z-index: 40;
+  opacity: 0.9;
+
+  .rack-u:hover & {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.1);
+  }
+}
+
+// ========================
+// INDICATEUR LATÉRAL - PLUS VISIBLE
+// ========================
+.rack-u-indicator {
+  width: 6px;
+  height: 100%;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  z-index: 2;
+
+  &--libre {
+    background: linear-gradient(to right, $success, lighten($success, 10%));
+  }
+
+  &--selected {
+    background: linear-gradient(to right, #8b5cf6, #a78bfa);
+  }
+
+  &--occupe {
+    background: linear-gradient(to right, rgba(0,0,0,0.4), rgba(0,0,0,0.2));
+  }
+
+  &--reserve {
+    background: linear-gradient(to right, rgba(0,0,0,0.4), rgba(0,0,0,0.2));
+  }
+
+  // Variation pour les blocs
+  .rack-u--block-start & {
+    border-top-right-radius: 4px;
+  }
+
+  .rack-u--block-end & {
+    border-bottom-right-radius: 4px;
+  }
+}
+
+// ========================
+// TEXTE D'ÉTAT
+// ========================
+.rack-state-text {
+  font-size: 12px;
+  font-weight: 700;
+
+  &--libre {
+    color: $rack-free-text;
+    background: rgba($success, 0.3);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-weight: 800;
+    border: 1px solid rgba($success, 0.5);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  &--selected {
+    color: $rack-selected-text;
+    font-weight: 800;
+    background: rgba($rack-selected-border, 0.3);
+    padding: 4px 14px;
+    border-radius: 20px;
+    border: 1px solid $rack-selected-border;
+  }
+}
+
+// ========================
+// LIGNES DE CONNEXION ENTRE U DU MÊME SERVEUR
+// ========================
+.rack-block-connector {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1;
+
+  // Trait vertical reliant les U
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: -3px;
+    bottom: -3px;
+    width: 4px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    box-shadow: 0 0 8px rgba(255,255,255,0.5);
+  }
+}
+
+// ========================
+// OUTIL DE DÉFILEMENT RAPIDE
+// ========================
+.rack-scroll-tool {
+  position: sticky;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: $white;
+  border-radius: 30px;
+  padding: 8px 16px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  border: 2px solid $primary;
+  z-index: 50;
+  display: flex;
+  gap: 15px;
+  width: fit-content;
+  margin: 10px auto;
+
+  button {
+    background: $primary-soft;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-weight: 600;
+    color: $primary;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: $primary;
+      color: white;
+      transform: scale(1.05);
+    }
+  }
+
+  .rack-scroll-position {
+    font-weight: 700;
+    color: $gray-700;
+    padding: 5px 10px;
+    background: $gray-100;
+    border-radius: 20px;
+  }
+}
+// ========================
+// NOM CENTRÉ SUR L'ENSEMBLE DU BLOC - VERSION AMÉLIORÉE
+// ========================
+
+// ✅ Conteneur principal pour le nom centré sur tout le bloc
+/*.rack-server-block-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 50; // Très haut pour être au-dessus de tout
+  margin: auto;
+
+  // Animation subtile
+  transition: all 0.2s ease;
+
+  .rack-u:hover & {
+    transform: scale(1.02);
+    z-index: 60;
+  }
+}*/
+
+// ✅ Le nom lui-même - magnifique et centré
+.rack-server-block-name-text {
+  font-size: 16px; // Plus grand
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 250px;
+  width: auto;
+  text-align: center;
+  letter-spacing: 0.05em;
+  color: white !important;
+  text-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.9),
+    0 0 30px rgba(0, 0, 0, 0.5),
+    2px 2px 4px rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 8px 20px;
+  border-radius: 40px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  line-height: 1.3;
+  margin: 0 auto;
+
+  // Ajustements responsifs
+  @media (max-width: 1400px) {
+    font-size: 15px;
+    padding: 6px 16px;
+    max-width: 220px;
+  }
+
+  @media (max-width: 1200px) {
+    font-size: 14px;
+    padding: 5px 14px;
+    max-width: 200px;
+  }
+}
+
+// ✅ Badge de taille élégant
+.rack-server-block-size {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 30px;
+  margin-top: 5px;
+  background: rgba(0, 0, 0, 0.7) !important;
+  color: white !important;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.1em;
+  backdrop-filter: blur(2px);
+  display: inline-block;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+// ✅ Cache pour les U qui ne doivent PAS afficher le nom
+/*.rack-server-placeholder {
+  width: 100%;
+  height: 100%;
+  display: block;
+}*/
+
+// ========================
+// STYLES SPÉCIFIQUES POUR LES POSITIONS DU BLOC
+// ========================
+
+// Pour la première U du bloc - prépare l'espace pour le nom centré
+.rack-u--block-start {
+  // On réserve l'espace vertical pour le nom qui sera centré sur tout le bloc
+  position: relative;
+
+  // Le nom sera positionné relativement à la première U
+  // mais s'étendra sur tout le bloc grâce à la hauteur calculée en JS
+}
+
+// Pour la dernière U du bloc
+.rack-u--block-end {
+  position: relative;
+}
+
+// Pour les U du milieu
+.rack-u--block-mid {
+  position: relative;
+}
+
+// ========================
+// VERSION AVEC POSITIONNEMENT CALCULÉ
+// ========================
+// Note: La hauteur et la position exacte seront définies en inline style
+// via le template Angular : [style.top.px]="getBlockNameTopPosition(slot)"
+// [style.height.px]="slot.blockSize * 46" (46 = hauteur d'une U + marges)
+
+.rack-server-name-centered {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 100;
+  margin: 0 auto;
+  padding: 0 20px;
+
+  // Animation d'apparition
+  animation: fadeInCenter 0.3s ease-out;
+}
+
+@keyframes fadeInCenter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// ========================
+// VARIANTE AVEC FOND COLORÉ PLUS SUBTIL
+// ========================
+.rack-server-name-centered--with-bg {
+  .rack-server-block-name-text {
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+}
+
+// ========================
+// STYLE POUR LE MODE "SURVOL"
+// ========================
+.rack-u:hover .rack-server-name-centered {
+  .rack-server-block-name-text {
+    background: rgba(0, 0, 0, 0.75);
+    transform: scale(1.05);
+    border-color: rgba(255, 255, 255, 0.9);
+    transition: all 0.2s ease;
+  }
+
+  .rack-server-block-size {
+    background: rgba(0, 0, 0, 0.9) !important;
+    transform: scale(1.05);
+  }
+}
+
+// ========================
+// UTILITAIRES POUR LE DÉFILEMENT
+// ========================
+.rack-scroll-tool {
+  position: sticky;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  border-radius: 50px;
+  padding: 10px 20px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
+  border: 2px solid $primary;
+  z-index: 200;
+  display: flex;
+  gap: 20px;
+  width: fit-content;
+  margin: 15px auto;
+  backdrop-filter: blur(5px);
+  background: rgba(255, 255, 255, 0.95);
+
+  button {
+    background: $primary-soft;
+    border: none;
+    border-radius: 30px;
+    padding: 8px 20px;
+    font-weight: 700;
+    color: $primary;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+
+    &:hover {
+      background: $primary;
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba($primary, 0.3);
+    }
+  }
+
+  .rack-scroll-position {
+    font-weight: 700;
+    color: $gray-800;
+    padding: 8px 20px;
+    background: $gray-100;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    border: 1px solid $gray-300;
+  }
+}
+
+
+
+.rack-u {
+  position: relative;
+}
+
+.rack-server-name-centered {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  z-index: 100;
+  pointer-events: none;
+}
+
+.rack-server-block-name-text {
+  font-size: 15px;
+  font-weight: 900;
+  color: white;
+  text-align: center;
+
+  background: rgba(0,0,0,0.6);
+  padding: 6px 18px;
+  border-radius: 25px;
+
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+}
+
+.rack-server-block-size {
+  font-size: 11px;
+  margin-top: 4px;
+  color: white;
+
+  background: rgba(0,0,0,0.8);
+  padding: 3px 10px;
+  border-radius: 20px;
+}

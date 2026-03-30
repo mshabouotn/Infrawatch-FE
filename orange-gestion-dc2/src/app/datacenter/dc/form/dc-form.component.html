@@ -137,7 +137,7 @@
                      id="capaciteTransformateur"
                      [value]="dc().capaciteTransformateur || ''"
                      (input)="updateField('capaciteTransformateur', $any($event.target).value)"
-                     placeholder="Ex: 2" />
+                     placeholder="Ex:Transo 1: 250 / Transfo 2: 1000" />
             </div>
             <div class="form-group">
               <label for="capaciteGroupeElectrogene">Capacité Groupe Électrogène (KVA)</label>
@@ -145,7 +145,7 @@
                      id="capaciteGroupeElectrogene"
                      [value]="dc().capaciteGroupeElectrogene || ''"
                      (input)="updateField('capaciteGroupeElectrogene', $any($event.target).value)"
-                     placeholder="Ex: 500" />
+                     placeholder="Ex: GE1=20/GE2=50" />
             </div>
           </div>
 
@@ -156,7 +156,7 @@
                      id="capaciteCiternes"
                      [value]="dc().capaciteCiternes || ''"
                      (input)="updateField('capaciteCiternes', $any($event.target).value)"
-                     placeholder="Ex: 10000" />
+                     placeholder="Ex: CCF1=20/CCF2=50" />
             </div>
             <div class="form-group">
               <label for="dimensionTerrain">Dimension Terrain (m²)</label>

@@ -1,0 +1,498 @@
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
+
+import { ServeurService }    from '../../services/serveur.service';
+import { ServiceService }    from '../../services/service.service';
+import { UPositionService }  from '../../services/UPosition.service';
+import { DatacenterService } from '../../services/datacenter.service';
+import { SalleService }      from '../../services/salle.service';
+import { RangeeService }     from '../../services/rangee.service';
+import { RackService }       from '../../services/rack.service';
+
+import { Service }       from '../../models/service.model';
+import { UPositionDTO }  from '../../models/UPosition.model';
+import { DataCenter }    from '../../models/datacenter.model';
+import { Salle }         from '../../models/salle.model';
+import { Rangee }        from '../../models/rangee.model';
+import { Rack }          from '../../models/rack.model';
+
+export interface ConsecSlot { start: number; end: number; label: string; }
+export type UDisplayState  = 'libre' | 'occupe' | 'reserve' | 'selected';
+export type InstallationType = 'INSTALLED' | 'RESERVED';
+
+export interface RackSlot {
+  u: number;
+  state: UDisplayState;
+  couleur: string | null;
+  nomServeur: string | null;
+  nomService: string | null;
+  tooltip: string;
+  isBlockStart: boolean;
+  isBlockEnd: boolean;
+  isMidLabel: boolean;
+  blockSize: number;
+}
+
+interface ServeurFormState {
+  id?: number; nomServeur?: string; fournisseur?: string; dimensionU?: number;
+  dateInstallation?: string; datePowerOn?: string; datePowerOff?: string;
+  alimentation?: 'AC' | 'DC'; typeAlimentation?: 'SIMPLE' | 'DOUBLE';
+  consommationKW?: number | null; snFournisseur?: string; snAudit?: string;
+  serviceId?: number; uPositions?: UPositionDTO[]; rackId?: number;
+  dataCenterId?: number | null; nomDataCenter?: string;
+  salleId?: number | null; nomSalle?: string;
+  rangeeId?: number | null; nomRangee?: string; nomRack?: string;
+}
+
+@Component({
+  selector: 'app-serveur-form',
+  standalone: true,
+  imports: [CommonModule, RouterModule, FormsModule],
+  templateUrl: './serveur-form.component.html',
+  styleUrls: ['./serveur-form.component.scss'],
+})
+export class ServeurFormComponent implements OnInit {
+
+  private readonly route      = inject(ActivatedRoute);
+  private readonly router     = inject(Router);
+  private readonly serveurSvc = inject(ServeurService);
+  private readonly serviceSvc = inject(ServiceService);
+  private readonly uPosSvc    = inject(UPositionService);
+  private readonly dcSvc      = inject(DatacenterService);
+  private readonly salleSvc   = inject(SalleService);
+  private readonly rangeeSvc  = inject(RangeeService);
+  private readonly rackSvc    = inject(RackService);
+
+  readonly alimentationOptions     = [{ value: 'AC', label: 'AC' }, { value: 'DC', label: 'DC' }];
+  readonly typeAlimentationOptions = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'DOUBLE', label: 'Double' }];
+
+  // ── Signals ───────────────────────────────────────────────────────────────
+  loading          = signal(false);
+  submitLoading    = signal(false);
+  deleteLoading    = signal(false);
+  loadingPositions = signal(false);
+  showDeleteModal  = signal(false);
+  isEditMode       = signal(false);
+  serveurId        = signal<number | null>(null);
+  serveur          = signal<ServeurFormState>({});
+  installationType = signal<InstallationType>('INSTALLED');
+  datacenters      = signal<DataCenter[]>([]);
+  allSalles        = signal<Salle[]>([]);
+  rangees          = signal<Rangee[]>([]);
+  racks            = signal<Rack[]>([]);
+  services         = signal<Service[]>([]);
+
+  // ── Selections comme signals ──────────────────────────────────────────────
+  selectedDcId      = signal<number | null>(null);
+  selectedSalleId   = signal<number | null>(null);
+  selectedRangeeId  = signal<number | null>(null);
+  selectedRackId    = signal<number | null>(null);
+  selectedServiceId = signal<number | null>(null);
+  selectedUStart    = signal<number | null>(null);
+
+  rackUPositions = signal<UPositionDTO[]>([]);
+  rackUCount     = signal<number>(42);
+  availableSlots = signal<ConsecSlot[]>([]);
+  showNotification    = signal(false);
+  notificationMessage = signal('');
+  notificationType    = signal<'success' | 'error'>('success');
+
+  // ── Computed ──────────────────────────────────────────────────────────────
+  filteredSalles = computed(() => {
+    const base  = this.allSalles().filter(s => s.typeSalle === 'SALLE_SERVEUR');
+    const dcId  = this.selectedDcId();
+    return dcId ? base.filter(s => s.dataCenterId === dcId) : base;
+  });
+
+  filteredRangees = computed(() => {
+    const salleId = this.selectedSalleId();
+    return salleId
+      ? this.rangees().filter(r => r.salleId === salleId)
+      : this.rangees();
+  });
+
+  filteredRacks = computed(() => {
+    const rangeeId = this.selectedRangeeId();
+    return rangeeId
+      ? this.racks().filter(r => r.rangeeId === rangeeId)
+      : this.racks();
+  });
+
+  rackSlots = computed<RackSlot[]>(() => {
+    const total          = this.rackUCount();
+    const start          = this.selectedUStart();
+    const dim            = this.serveur().dimensionU ?? 0;
+    const positions      = this.rackUPositions();
+    const isEditMode     = this.isEditMode();
+    const currentServerId = this.serveurId();
+
+    const posMap = new Map<number, UPositionDTO>();
+    positions.forEach(p => posMap.set(p.numeroU, p));
+
+    const serverBlocks = new Map<number, number[]>();
+    positions.forEach(p => {
+      if (p.serveurId && p.etat !== 'LIBRE') {
+        const arr = serverBlocks.get(p.serveurId) ?? [];
+        arr.push(p.numeroU);
+        serverBlocks.set(p.serveurId, arr);
+      }
+    });
+    serverBlocks.forEach((arr, id) =>
+      serverBlocks.set(id, arr.sort((a, b) => b - a))
+    );
+
+    const uToBlockInfo = new Map<number, { start: boolean; end: boolean; mid: boolean; size: number }>();
+    serverBlocks.forEach(arr => {
+      const size   = arr.length;
+      const midIdx = Math.floor((size - 1) / 2);
+      arr.forEach((u, idx) => {
+        uToBlockInfo.set(u, {
+          start: idx === 0,
+          end:   idx === size - 1,
+          mid:   idx === midIdx,
+          size,
+        });
+      });
+    });
+
+    const stateLabel: Record<UDisplayState, string> = {
+      libre: 'Libre', occupe: 'Occupé', reserve: 'Réservé', selected: 'Sélectionné',
+    };
+
+    return Array.from({ length: total }, (_, i) => {
+      const u          = total - i;
+      const isSelected = start !== null && u >= start && u < start + dim;
+      const pos        = posMap.get(u);
+
+      const belongsToCurrentServer = isEditMode &&
+                                     currentServerId &&
+                                     pos?.serveurId === currentServerId;
+
+      let state: UDisplayState;
+      if (belongsToCurrentServer) {
+        state = pos?.etat === 'RESERVE' ? 'reserve' : 'occupe';
+      } else if (isSelected) {
+        state = 'selected';
+      } else if (!pos || pos.etat === 'LIBRE') {
+        state = 'libre';
+      } else if (pos.etat === 'RESERVE') {
+        state = 'reserve';
+      } else {
+        state = 'occupe';
+      }
+
+      const isOccupied = state === 'occupe' || state === 'reserve';
+      const couleur    = isOccupied ? (pos?.couleurService ?? null) : null;
+      const nomServeur = pos?.nomServeur ?? null;
+      const nomService = pos?.nomService ?? null;
+      const blockInfo  = isOccupied && pos?.serveurId ? uToBlockInfo.get(u) : null;
+
+      let tooltip = `${stateLabel[state]}`;
+      if (nomService) tooltip += `\nService : ${nomService}`;
+      if (nomServeur) tooltip += `\nServeur : ${nomServeur}`;
+      if (belongsToCurrentServer) tooltip += `\n(En cours d'édition)`;
+
+      return {
+        u, state, couleur, nomServeur, nomService, tooltip,
+        isBlockStart: blockInfo?.start ?? false,
+        isBlockEnd:   blockInfo?.end   ?? false,
+        isMidLabel:   blockInfo?.mid   ?? false,
+        blockSize:    blockInfo?.size  ?? 1,
+      };
+    });
+  });
+
+  freeCount     = computed(() => this.rackSlots().filter(s => s.state === 'libre').length);
+  occupiedCount = computed(() => this.rackSlots().filter(s => s.state === 'occupe').length);
+  reservedCount = computed(() => this.rackSlots().filter(s => s.state === 'reserve').length);
+
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    this.isEditMode.set(!!idParam);
+    if (idParam) this.serveurId.set(parseInt(idParam, 10));
+    this.loadReferenceData();
+  }
+
+  // ── Data loading ──────────────────────────────────────────────────────────
+  private loadReferenceData(): void {
+    this.loading.set(true);
+    const serveur$ = this.isEditMode() && this.serveurId() != null
+      ? this.serveurSvc.findById(this.serveurId()!).pipe(tap(s => console.log('Serveur chargé:', s)))
+      : of(null);
+
+    forkJoin({
+      datacenters: this.dcSvc.findAll(),
+      salles:      this.salleSvc.findAll(),
+      rangees:     this.rangeeSvc.findAll(),
+      racks:       this.rackSvc.findAll(),
+      services:    this.serviceSvc.findAll(),
+      serveur:     serveur$
+    }).subscribe({
+      next: ({ datacenters, salles, rangees, racks, services, serveur }) => {
+        this.datacenters.set(datacenters);
+        this.allSalles.set(salles);
+        this.rangees.set(rangees);
+        this.racks.set(racks);
+        this.services.set(services);
+
+        if (serveur) {
+          this.serveur.set({ ...serveur });
+          this.installationType.set(serveur.serviceId ? 'INSTALLED' : 'RESERVED');
+          this.selectedDcId.set(serveur.dataCenterId   ?? null);
+          this.selectedSalleId.set(serveur.salleId     ?? null);
+          this.selectedRangeeId.set(serveur.rangeeId   ?? null);
+          this.selectedRackId.set(serveur.rackId       ?? null);
+          this.selectedServiceId.set(serveur.serviceId ?? null);
+          if (serveur.rackId) {
+            const rack = racks.find(r => r.id === serveur.rackId);
+            if (rack) this.rackUCount.set(rack.nombreU ?? 42);
+            this.loadRackPositions(serveur.rackId);
+          }
+          if (serveur.uPositions?.length)
+            this.selectedUStart.set(Math.min(...serveur.uPositions.map(p => p.numeroU)));
+        }
+        this.loading.set(false);
+      },
+      error: err => {
+        console.error(err);
+        this.notify('Erreur lors du chargement des données', 'error');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  // ── onChange handlers ─────────────────────────────────────────────────────
+  onDcChange(): void {
+    this.selectedSalleId.set(null);
+    this.selectedRangeeId.set(null);
+    this.selectedRackId.set(null);
+    this.resetPositions();
+  }
+
+  onSalleChange(): void {
+    this.selectedRangeeId.set(null);
+    this.selectedRackId.set(null);
+    this.resetPositions();
+  }
+
+  onRangeeChange(): void {
+    this.selectedRackId.set(null);
+    this.resetPositions();
+  }
+
+  onRackChange(): void {
+    this.resetPositions();
+    const rackId = this.selectedRackId();
+    if (rackId) {
+      const rack = this.racks().find(r => r.id === rackId);
+      this.rackUCount.set(rack?.nombreU ?? 42);
+      this.updateField('rackId', rackId);
+      this.loadRackPositions(rackId);
+    }
+  }
+
+  onDimensionUChange(val: string): void {
+    const dim = val ? parseInt(val, 10) : undefined;
+    this.updateField('dimensionU', dim);
+    this.selectedUStart.set(null);
+    if (this.selectedRackId() && dim && dim > 0) this.computeConsecSlots(dim);
+    else this.availableSlots.set([]);
+  }
+
+  onServiceChange(): void {
+    this.serveur.update(s => ({ ...s, serviceId: this.selectedServiceId() ?? undefined }));
+  }
+
+  onInstallationTypeChange(type: InstallationType): void {
+    this.installationType.set(type);
+    if (type === 'RESERVED') {
+      this.selectedServiceId.set(null);
+      this.serveur.update(s => ({ ...s, serviceId: undefined }));
+    }
+  }
+
+  // ── Private helpers ───────────────────────────────────────────────────────
+  private resetPositions(): void {
+    this.rackUPositions.set([]);
+    this.availableSlots.set([]);
+    this.selectedUStart.set(null);
+  }
+
+  private loadRackPositions(rackId: number): void {
+    this.loadingPositions.set(true);
+    this.uPosSvc.getUByRack(rackId).subscribe({
+      next: positions => {
+        this.rackUPositions.set(positions);
+        const dim = this.serveur().dimensionU;
+        if (dim && dim > 0) this.computeConsecSlots(dim);
+        this.loadingPositions.set(false);
+      },
+      error: err => { console.error(err); this.loadingPositions.set(false); }
+    });
+  }
+
+  private computeConsecSlots(dim: number): void {
+    const total    = this.rackUCount();
+    const occupied = new Set<number>(
+      this.rackUPositions().filter(u => u.etat !== 'LIBRE').map(u => u.numeroU)
+    );
+    if (this.isEditMode())
+      (this.serveur().uPositions ?? []).forEach(u => occupied.delete(u.numeroU));
+
+    const slots: ConsecSlot[] = [];
+    for (let s = 1; s <= total - dim + 1; s++) {
+      let free = true;
+      for (let k = 0; k < dim; k++) if (occupied.has(s + k)) { free = false; break; }
+      if (free) {
+        const end = s + dim - 1;
+        slots.push({ start: s, end, label: dim > 1 ? `U${s} → U${end} (${dim}U)` : `U${s}` });
+      }
+    }
+    this.availableSlots.set(slots);
+  }
+
+  // ── Public helpers ────────────────────────────────────────────────────────
+  parseNullableNumber(val: string): number | null {
+    return val === '' ? null : Number(val);
+  }
+
+  getSelectedService(): Service | null {
+    const id = this.selectedServiceId();
+    return id ? (this.services().find(s => s.id === id) ?? null) : null;
+  }
+
+  getServiceTextColor(couleur?: string | null): string {
+    if (!couleur) return '#1a202c';
+    const c = couleur.replace('#', '');
+    const r = parseInt(c.substring(0, 2), 16);
+    const g = parseInt(c.substring(2, 4), 16);
+    const b = parseInt(c.substring(4, 6), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 > 128 ? '#1a202c' : '#ffffff';
+  }
+
+  updateField<K extends keyof ServeurFormState>(field: K, value: ServeurFormState[K]): void {
+    this.serveur.update(s => ({ ...s, [field]: value }));
+  }
+
+  isFormValid(): boolean {
+    const s = this.serveur();
+    if (!s.nomServeur?.trim()) return false;
+    if (!s.dimensionU || s.dimensionU < 1) return false;
+    if (!this.selectedRackId()) return false;
+    if (!this.selectedUStart()) return false;
+    if (this.installationType() === 'INSTALLED' && !this.selectedServiceId()) return false;
+    return true;
+  }
+
+  get currentRackName(): string {
+    const rackId = this.selectedRackId();
+    if (!rackId) return 'Rack';
+    const rack = this.filteredRacks().find(r => r.id === rackId);
+    return rack?.nomRack ?? `Rack #${rackId}`;
+  }
+
+  // ── Submit / Delete ───────────────────────────────────────────────────────
+  onSubmit(): void {
+    if (!this.isFormValid()) {
+      this.notify('Veuillez remplir tous les champs obligatoires', 'error');
+      return;
+    }
+    let payload: any;
+    try { payload = this.buildPayload(); }
+    catch (e: any) { this.notify(e.message || 'Erreur payload', 'error'); return; }
+
+    this.submitLoading.set(true);
+    const id    = this.serveurId();
+    const save$ = id ? this.serveurSvc.update(id, payload) : this.serveurSvc.create(payload);
+
+    save$.subscribe({
+      next: () => {
+        this.submitLoading.set(false);
+        this.notify(id ? 'Serveur mis à jour' : 'Serveur créé avec succès', 'success');
+        setTimeout(() => this.router.navigate(['/serveurs']), 1500);
+      },
+      error: err => {
+        this.submitLoading.set(false);
+        let msg = 'Erreur lors de la sauvegarde';
+        if      (err.status === 400) msg = `Données invalides : ${err.error?.message ?? err.error}`;
+        else if (err.status === 409) msg = 'Des positions U sont déjà occupées';
+        else if (err.status === 500) msg = 'Erreur serveur interne';
+        else if (err.status === 0)   msg = 'Impossible de joindre le serveur';
+        this.notify(msg, 'error');
+      }
+    });
+  }
+
+  private buildPayload(): any {
+    const start  = this.selectedUStart();
+    const rackId = this.selectedRackId();
+    const dim    = this.serveur().dimensionU ?? 1;
+    if (!start || !rackId) throw new Error('Position U ou Rack manquant');
+
+    const existingPositions = this.serveur().uPositions ?? [];
+    const uPositions = Array.from({ length: dim }, (_, i) => {
+      const numeroU  = start + i;
+      const existing = existingPositions.find(p => p.numeroU === numeroU);
+      return {
+        ...(existing?.id ? { id: existing.id } : {}),
+        numeroU,
+        etat:      this.installationType() === 'RESERVED' ? 'RESERVE' : 'OCCUPE',
+        rackId,
+        serveurId: this.serveurId() ?? null
+      };
+    });
+
+    const s = this.serveur();
+    const payload: any = {
+      nomServeur:       s.nomServeur,
+      fournisseur:      s.fournisseur      || null,
+      dimensionU:       dim,
+      dateInstallation: s.dateInstallation || null,
+      datePowerOn:      s.datePowerOn      || null,
+      datePowerOff:     s.datePowerOff     || null,
+      alimentation:     s.alimentation     || 'AC',
+      typeAlimentation: s.typeAlimentation || 'SIMPLE',
+      consommationKW:   s.consommationKW   ?? null,
+      snFournisseur:    s.snFournisseur     || null,
+      snAudit:          s.snAudit          || null,
+      serviceId:        this.selectedServiceId() ?? null,
+      uPositions,
+    };
+    return Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined));
+  }
+
+  confirmDelete(): void      { this.showDeleteModal.set(true); }
+  cancelDelete(): void       { this.showDeleteModal.set(false); }
+
+  confirmDeleteAction(): void {
+    const id = this.serveurId();
+    if (!id) return;
+    this.deleteLoading.set(true);
+    this.serveurSvc.delete(id).subscribe({
+      next: () => {
+        this.deleteLoading.set(false);
+        this.notify('Serveur supprimé', 'success');
+        setTimeout(() => this.router.navigate(['/serveurs']), 1500);
+      },
+      error: () => {
+        this.deleteLoading.set(false);
+        this.notify('Erreur lors de la suppression', 'error');
+      }
+    });
+  }
+
+  cancel(): void           { this.router.navigate(['/serveurs']); }
+  hideNotification(): void { this.showNotification.set(false); }
+
+  private notify(msg: string, type: 'success' | 'error'): void {
+    this.notificationMessage.set(msg);
+    this.notificationType.set(type);
+    this.showNotification.set(true);
+    setTimeout(() => this.showNotification.set(false), 4000);
+  }
+}

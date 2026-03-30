@@ -51,10 +51,15 @@
             <option value="VISITEUR">Visiteur</option>
           </select>
         </div>
-        <div class="results-count">
-          {{ filteredUsers().length }} résultat(s)
-        </div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+    <span class="results-count">{{ filteredUsers().length }} résultat(s)</span>
+    <app-export-excel
+      [data]="filteredUsers()"
+      [fileName]="'Utilisateurs'">
+    </app-export-excel>
+  </div>
       </div>
+
 
       <div class="table-container">
         <table class="data-table">

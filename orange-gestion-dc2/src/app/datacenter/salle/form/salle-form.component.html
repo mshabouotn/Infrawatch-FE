@@ -44,41 +44,34 @@
 
         <!-- Section: Data Center (sélection en mode création, info en mode édition) -->
         <div class="form-card">
-          <div class="card-title">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"/>
-            </svg>
-            Data Center
-          </div>
-          <div class="form-row">
-            <div class="form-group full">
-              @if (isEditMode() && salle().dataCenterId) {
-                <!-- Mode édition : affichage seulement -->
-                <div class="dc-info">
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"/>
-                  </svg>
-                  <span class="dc-name">{{ getDataCenterName(salle().dataCenterId) }}</span>
-                </div>
-              } @else {
-                <!-- Mode création : sélection -->
-                <label>Data Center <span class="required">*</span></label>
-<select
-  [(ngModel)]="salle().dataCenterId"
-  name="dataCenterId"
-  required>
-  <option *ngFor="let dc of datacenters()" [ngValue]="dc.id">
-    {{ dc.nomDC }}
-  </option>
-</select>
+  <div class="card-title">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"/>
+    </svg>
+    Data Center
+  </div>
+  <div class="form-row">
+    <div class="form-group full">
+      <label>Data Center <span class="required">*</span></label>
 
-<p *ngIf="datacenters().length === 0" class="hint-text error">
-  Aucun Data Center disponible
-</p>
-              }
-            </div>
-          </div>
-          </div>
+      <!-- ✅ Un seul select pour création ET édition -->
+      <select
+        [(ngModel)]="salle().dataCenterId"
+        name="dataCenterId"
+        required>
+
+        <option [ngValue]="undefined" disabled>— Sélectionner un DC —</option>
+        @for (dc of datacenters(); track dc.id) {
+          <option [ngValue]="dc.id">{{ dc.nomDC }}</option>
+        }
+      </select>
+
+      @if (datacenters().length === 0) {
+        <p class="hint-text error">Aucun Data Center disponible</p>
+      }
+    </div>
+  </div>
+</div>
 
         <!-- Section 1: Identification -->
         <div class="form-card">

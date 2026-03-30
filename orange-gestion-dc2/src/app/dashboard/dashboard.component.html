@@ -1,0 +1,297 @@
+<div class="db">
+
+  @if (isAdmin()) {
+    <div class="fab-container">
+      <a routerLink="/datacenters/new" class="btn btn-primary">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
+        </svg>
+        Nouveau DC
+      </a>
+    </div>
+  }
+
+
+
+  <div class="db-loading" *ngIf="loading()">
+    <div class="db-spinner"></div>
+    <span>Connexion au flux temps réel…</span>
+  </div>
+
+  <ng-container *ngIf="dashboard() && !loading()">
+
+    <!-- ── KPIs ── -->
+    <div class="db-section-label">Vue globale</div>
+    <div class="db-kpi-grid">
+
+      <div class="db-kpi">
+        <div class="db-kpi-icon" style="background:linear-gradient(135deg,#3b82f6,#2563eb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+            <rect x="2" y="2" width="9" height="9" rx="1.5"/>
+            <rect x="13" y="2" width="9" height="9" rx="1.5"/>
+            <rect x="2" y="13" width="9" height="9" rx="1.5"/>
+            <rect x="13" y="13" width="9" height="9" rx="1.5"/>
+          </svg>
+        </div>
+        <div class="db-kpi-body">
+          <div class="db-kpi-val">{{ dashboard()!.totalDatacenters }}</div>
+          <div class="db-kpi-lbl">Datacenters</div>
+          <div class="db-kpi-sub">sites actifs</div>
+        </div>
+        <div class="db-kpi-trend ok">Tous actifs</div>
+      </div>
+
+      <div class="db-kpi">
+        <div class="db-kpi-icon" style="background:linear-gradient(135deg,#10b981,#059669)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+            <rect x="1" y="1" width="22" height="22" rx="3" stroke="white" stroke-width="1.5" fill="none"/>
+            <path d="M1 9h22M9 9v13" stroke="white" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="db-kpi-body">
+          <div class="db-kpi-val">{{ dashboard()!.totalSallesServeurs }}</div>
+          <div class="db-kpi-lbl">Salles serveurs</div>
+          <div class="db-kpi-sub">Dans toutes les DC </div>
+        </div>
+        <div class="db-kpi-trend ok">SALLE_SERVEUR</div>
+      </div>
+
+      <div class="db-kpi"
+           [class.kpi-warn]="getAlertLevel(dashboard()!.tauxRacksOccupes) === 'warning'"
+           [class.kpi-danger]="getAlertLevel(dashboard()!.tauxRacksOccupes) === 'danger'">
+        <div class="db-kpi-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+            <rect x="2" y="4" width="20" height="14" rx="2" stroke="white" stroke-width="1.5" fill="none"/>
+            <path d="M6 4V3a4 4 0 0 1 8 0v1" stroke="white" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="db-kpi-body">
+          <div class="db-kpi-val">{{ dashboard()!.totalRacks }}</div>
+          <div class="db-kpi-lbl">Total racks</div>
+          <div class="db-kpi-sub">{{ dashboard()!.tauxRacksOccupes }}% occupés</div>
+        </div>
+        <div class="db-kpi-trend"
+             [class.ok]="getAlertLevel(dashboard()!.tauxRacksOccupes) === 'ok'"
+             [class.warn]="getAlertLevel(dashboard()!.tauxRacksOccupes) === 'warning'"
+             [class.danger]="getAlertLevel(dashboard()!.tauxRacksOccupes) === 'danger'">
+          {{ getAlertLevel(dashboard()!.tauxRacksOccupes) === 'ok' ? '✓ Normal' :
+             getAlertLevel(dashboard()!.tauxRacksOccupes) === 'warning' ? '⚠ Attention' : '⚠ Critique' }}
+        </div>
+      </div>
+
+      <div class="db-kpi">
+        <div class="db-kpi-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+            <rect x="2" y="3" width="20" height="7" rx="1.5" stroke="white" stroke-width="1.5" fill="none"/>
+            <rect x="2" y="14" width="20" height="7" rx="1.5" stroke="white" stroke-width="1.5" fill="none"/>
+            <circle cx="18" cy="6.5" r="1.5" fill="white"/>
+            <circle cx="18" cy="17.5" r="1.5" fill="white"/>
+          </svg>
+        </div>
+        <div class="db-kpi-body">
+          <div class="db-kpi-val">{{ dashboard()!.totalServeurs }}</div>
+          <div class="db-kpi-lbl">Total serveurs</div>
+          <div class="db-kpi-sub">équipements actifs</div>
+        </div>
+        <div class="db-kpi-trend ok">En service</div>
+      </div>
+
+    </div>
+
+    <!-- ── Charts globaux ── -->
+    <div class="db-section-label">Taux d'occupation global</div>
+    <div class="db-global-row" *ngIf="chartsReady">
+
+      <!-- RACKS global -->
+      <div class="db-pie-card">
+        <div class="db-pie-wrap">
+          <apx-chart
+            *ngIf="globalRackChart?.series"
+            [series]="globalRackChart!.series!"
+            [chart]="globalRackChart!.chart!"
+            [labels]="globalRackChart!.labels!"
+            [colors]="globalRackChart!.colors!"
+            [plotOptions]="globalRackChart!.plotOptions!"
+            [dataLabels]="globalRackChart!.dataLabels!"
+            [stroke]="globalRackChart!.stroke!"
+            [legend]="globalRackChart!.legend!"
+            [tooltip]="globalRackChart!.tooltip!">
+          </apx-chart>
+        </div>
+        <!-- légende centrée à droite du camembert -->
+        <div class="db-pie-info">
+          <div class="db-pie-title">Racks — global</div>
+          <div class="db-pie-legend">
+            <div class="db-leg-item">
+              <span class="db-dot" style="background:#f97316"></span>
+              <span class="db-leg-lbl">Occupés</span>
+              <span class="db-leg-pct">{{ dashboard()!.tauxRacksOccupes }}%</span>
+              <span class="db-leg-n">({{ dashboard()!.racksOccupes }})</span>
+            </div>
+            <div class="db-leg-item">
+              <span class="db-dot" style="background:#f59e0b"></span>
+              <span class="db-leg-lbl">Réservés</span>
+              <span class="db-leg-pct">{{ dashboard()!.tauxRacksReserves }}%</span>
+              <span class="db-leg-n">({{ dashboard()!.racksReserves }})</span>
+            </div>
+            <div class="db-leg-item">
+              <span class="db-dot" style="background:#10b981"></span>
+              <span class="db-leg-lbl">Libres</span>
+              <span class="db-leg-pct">{{ dashboard()!.tauxRacksLibres }}%</span>
+              <span class="db-leg-n">({{ dashboard()!.racksLibres }})</span>
+            </div>
+          </div>
+          <div class="db-pie-total">Total : <strong>{{ dashboard()!.totalRacks }}</strong> racks</div>
+        </div>
+      </div>
+
+      <!-- UNITÉS U global -->
+      <div class="db-pie-card">
+        <div class="db-pie-wrap">
+          <apx-chart
+            *ngIf="globalUChart?.series"
+            [series]="globalUChart!.series!"
+            [chart]="globalUChart!.chart!"
+            [labels]="globalUChart!.labels!"
+            [colors]="globalUChart!.colors!"
+            [plotOptions]="globalUChart!.plotOptions!"
+            [dataLabels]="globalUChart!.dataLabels!"
+            [stroke]="globalUChart!.stroke!"
+            [legend]="globalUChart!.legend!"
+            [tooltip]="globalUChart!.tooltip!">
+          </apx-chart>
+        </div>
+        <div class="db-pie-info">
+          <div class="db-pie-title">Unités U — global</div>
+          <div class="db-pie-legend">
+            <div class="db-leg-item">
+              <span class="db-dot" style="background:#8b5cf6"></span>
+              <span class="db-leg-lbl">Occupées</span>
+              <span class="db-leg-pct">{{ dashboard()!.tauxUOccupes }}%</span>
+              <span class="db-leg-n">({{ dashboard()!.uoccupes }})</span>
+            </div>
+            <div class="db-leg-item">
+              <span class="db-dot" style="background:#3b82f6"></span>
+              <span class="db-leg-lbl">Réservées</span>
+              <span class="db-leg-pct">{{ dashboard()!.tauxUReserves }}%</span>
+              <span class="db-leg-n">({{ dashboard()!.ureserves }})</span>
+            </div>
+            <div class="db-leg-item">
+              <span class="db-dot" style="background:#10b981"></span>
+              <span class="db-leg-lbl">Libres</span>
+              <span class="db-leg-pct">{{ dashboard()!.tauxULibres }}%</span>
+              <span class="db-leg-n">({{ dashboard()!.ulibres }})</span>
+            </div>
+          </div>
+          <div class="db-pie-total">Total : <strong>{{ dashboard()!.utotal }}</strong> unités U</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Filtres DC ── -->
+    <div class="db-section-row">
+      <div class="db-section-label" style="margin:0">Détail par datacenter</div>
+      <div class="db-filters">
+        <button class="db-filter" [class.active]="selectedDcId() === null" (click)="selectDc(null)">Tous</button>
+        <button class="db-filter"
+          *ngFor="let dc of dashboard()!.datacenters; let i = index; trackBy: trackById"
+          [class.active]="selectedDcId() === dc.id"
+          (click)="selectDc(dc.id)">{{ dc.nomDC }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Cards DC ── -->
+    <div class="db-dc-grid" *ngIf="chartsReady">
+      <div class="db-dc-card"
+           *ngFor="let dc of filteredDcs(); let i = index; trackBy: trackById"
+           [class.card-warn]="getAlertLevel(dc.tauxRacksOccupes) === 'warning'"
+           [class.card-danger]="getAlertLevel(dc.tauxRacksOccupes) === 'danger'"
+           (click)="openDrill(dc)">
+
+        <div class="db-dc-head">
+          <div class="db-dc-name-row">
+            <span class="db-dc-badge" [ngClass]="getBadgeClass(i)">{{ dc.nomDC }}</span>
+            <span class="db-dc-code" *ngIf="dc.codeSite">{{ dc.codeSite }}</span>
+            <span class="db-alert-chip danger" *ngIf="getAlertLevel(dc.tauxRacksOccupes) === 'danger'">⚠ Critique</span>
+            <span class="db-alert-chip warn" *ngIf="getAlertLevel(dc.tauxRacksOccupes) === 'warning'">⚠ Attention</span>
+          </div>
+          <div class="db-dc-stats">
+            <span class="db-stat-chip orange">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                <rect x="1" y="4" width="14" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M5 4V3a3 3 0 0 1 6 0v1" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              {{ dc.totalRacks }} racks
+            </span>
+            <span class="db-stat-chip purple">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                <rect x="1" y="2" width="14" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="1" y="9" width="14" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              {{ dc.totalServeurs }} serveurs
+            </span>
+          </div>
+        </div>
+
+        <!-- Camemberts DC agrandis avec légende dessous -->
+        <div class="db-dc-pies">
+          <div class="db-dc-pie-col">
+            <div class="db-dc-pie-lbl">Racks</div>
+            <apx-chart
+              *ngIf="getDcRackChart(dc.id).series"
+              [series]="getDcRackChart(dc.id).series!"
+              [chart]="getDcRackChart(dc.id).chart!"
+              [labels]="getDcRackChart(dc.id).labels!"
+              [colors]="getDcRackChart(dc.id).colors!"
+              [plotOptions]="getDcRackChart(dc.id).plotOptions!"
+              [dataLabels]="getDcRackChart(dc.id).dataLabels!"
+              [stroke]="getDcRackChart(dc.id).stroke!"
+              [legend]="getDcRackChart(dc.id).legend!"
+              [tooltip]="getDcRackChart(dc.id).tooltip!">
+            </apx-chart>
+
+          </div>
+
+          <div class="db-dc-pie-col">
+            <div class="db-dc-pie-lbl">Unités U</div>
+            <apx-chart
+              *ngIf="getDcUChart(dc.id).series"
+              [series]="getDcUChart(dc.id).series!"
+              [chart]="getDcUChart(dc.id).chart!"
+              [labels]="getDcUChart(dc.id).labels!"
+              [colors]="getDcUChart(dc.id).colors!"
+              [plotOptions]="getDcUChart(dc.id).plotOptions!"
+              [dataLabels]="getDcUChart(dc.id).dataLabels!"
+              [stroke]="getDcUChart(dc.id).stroke!"
+              [legend]="getDcUChart(dc.id).legend!"
+              [tooltip]="getDcUChart(dc.id).tooltip!">
+            </apx-chart>
+
+          </div>
+        </div>
+
+        <div class="db-dc-footer">
+          <div class="db-salle-info">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="18" rx="2" ry="2"/>
+              <line x1="9" y1="9" x2="15" y2="9"/>
+              <line x1="9" y1="13" x2="15" y2="13"/>
+              <line x1="9" y1="17" x2="15" y2="17"/>
+            </svg>
+            <strong>{{ dc.totalSallesServeurs }}</strong>
+            salle{{ dc.totalSallesServeurs > 1 ? 's' : '' }} serveur{{ dc.totalSallesServeurs > 1 ? 's' : '' }}
+          </div>
+          <div class="db-drill-hint">
+            Cliquer pour voir les salles
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

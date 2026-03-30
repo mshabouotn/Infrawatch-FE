@@ -1,0 +1,365 @@
+<!-- Overlay -->
+<div class="rum-overlay" *ngIf="rack()" (click)="close()"></div>
+
+<!-- Modal -->
+<div class="rum-modal" [class.rum-modal--open]="rack()" *ngIf="rack() as r">
+
+  <div class="rum-top-strip"></div>
+
+  <!-- HEADER -->
+  <div class="rum-header">
+    <div class="rum-header__left">
+      <div class="rum-header__rack-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="4" rx="1"/>
+          <rect x="2" y="10" width="20" height="4" rx="1"/>
+          <rect x="2" y="17" width="20" height="4" rx="1"/>
+          <circle cx="6" cy="5" r="1" fill="currentColor"/>
+          <circle cx="6" cy="12" r="1" fill="currentColor"/>
+          <circle cx="6" cy="19" r="1" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="rum-header__info">
+        <span class="rum-header__label">RACK</span>
+        <h2 class="rum-header__name">{{ r.nomRack ?? ('Rack ' + r.numeroRack) }}</h2>
+        <span class="rum-header__sub">
+          {{ r.nomDataCenter }} &nbsp;·&nbsp;{{ r.nomSalle }} &nbsp;·&nbsp; {{ r.nomRangee }} &nbsp;·&nbsp; {{ r.numeroRack }}
+        </span>
+      </div>
+    </div>
+     @if(isAdmin() || isRespo()){
+            <a routerLink="/serveurs/new" class="btn btn-primary">+ Nouveau Serveur</a>
+          }
+    <div class="rum-header__right">
+      <!-- BARRE DE RECHERCHE -->
+      <div class="rum-search-bar" *ngIf="!loadingU()">
+        <div class="rum-search-bar__icon">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none"
+               stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="9" cy="9" r="6"/>
+            <path d="M15 15l3 3"/>
+          </svg>
+        </div>
+        <input
+          class="rum-search-bar__input"
+          type="number"
+          [min]="1"
+          [max]="r.nombreU ?? 42"
+          placeholder="Aller au slot U…"
+          [ngModel]="searchU()"
+          (ngModelChange)="onSearchInput($event)"
+        />
+        <button class="rum-search-bar__clear" *ngIf="searchU()" (click)="clearSearch()">
+          <svg width="11" height="11" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
+          </svg>
+        </button>
+        <div class="rum-search-bar__badge" *ngIf="highlightedU()">U{{ highlightedU() }}</div>
+      </div>
+
+      <button class="rum-close" (click)="close()">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRE DE PROGRESSION -->
+  <div class="rum-progress-bar" *ngIf="!loadingU()">
+    <div class="rum-progress-bar__seg rum-progress-bar__seg--occ" [style.width.%]="uStats().tauxOccupe"></div>
+    <div class="rum-progress-bar__seg rum-progress-bar__seg--res" [style.width.%]="uStats().tauxReserve"></div>
+    <div class="rum-progress-bar__seg rum-progress-bar__seg--lib" [style.width.%]="uStats().tauxLibre"></div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="rum-loading" *ngIf="loadingU()">
+    <div class="rum-spinner"></div>
+    <p>Chargement des unités U…</p>
+  </div>
+
+  <!-- BODY -->
+  <div class="rum-body" *ngIf="!loadingU()">
+
+    <!-- COLONNE RACK -->
+    <div class="rum-rack-wrap">
+
+      <div class="rum-rack-top">
+        <div class="rum-rack-top__bolt"></div>
+        <span class="rum-rack-top__label">TOP</span>
+        <div class="rum-rack-top__bolt"></div>
+      </div>
+
+      <div class="rum-rack-slots">
+        <ng-container *ngFor="let slot of uSlots()">
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- Slot LIBRE                                      -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <div class="rum-u rum-u--libre"
+               [id]="'rum-u-slot-' + slot.u"
+               [class.rum-u--highlighted]="highlightedU() === slot.u"
+               *ngIf="slot.etat === 'LIBRE'"
+               (mouseenter)="hoveredU.set(slot)"
+               (mouseleave)="hoveredU.set(null)">
+
+            <div class="rum-u__screws">
+              <div class="rum-u__screw"></div>
+              <div class="rum-u__screw"></div>
+            </div>
+            <span class="rum-u__num">{{ slot.u }}</span>
+            <span class="rum-u__indicator rum-u__indicator--libre"></span>
+
+            <!-- Label LIBRE -->
+            <div class="rum-u__block-label rum-u__block-label--libre" [style.--blk-h.px]="40">
+              <span class="rum-u__service-name">Libre</span>
+            </div>
+
+            <div class="rum-u__content"></div>
+
+            <div class="rum-u__screws rum-u__screws--right">
+              <div class="rum-u__screw"></div>
+              <div class="rum-u__screw"></div>
+            </div>
+
+            <!-- Tooltip slot LIBRE -->
+            <div class="rum-tooltip rum-tooltip--libre"
+                 [style.display]="hoveredU()?.u === slot.u ? 'flex' : 'none'">
+              <span class="rum-tooltip__dot rum-tooltip__dot--libre"></span>
+              <strong>U{{ slot.u }}</strong>&nbsp;— Libre
+            </div>
+          </div>
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- Slot OCCUPÉ / RÉSERVÉ                          -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <div class="rum-u"
+               [id]="'rum-u-slot-' + slot.u"
+               [class.rum-u--highlighted]="highlightedU() === slot.u"
+               *ngIf="slot.etat !== 'LIBRE'"
+               [class.rum-u--occ]="slot.etat === 'OCCUPE' && !slot.couleur"
+               [class.rum-u--res]="slot.etat === 'RESERVE' && !slot.couleur"
+               [class.rum-u--colored]="!!slot.couleur"
+               [class.rum-u--block-start]="slot.isBlockStart"
+               [class.rum-u--block-mid]="slot.isBlockMid"
+               [class.rum-u--block-end]="slot.isBlockEnd"
+               [class.rum-u--block-single]="slot.isSingle"
+               [style.background-color]="slot.couleur ?? null"
+               (mouseenter)="hoveredU.set(slot)"
+               (mouseleave)="hoveredU.set(null)">
+
+            <div class="rum-u__screws">
+              <div class="rum-u__screw rum-u__screw--dark"></div>
+              <div class="rum-u__screw rum-u__screw--dark"></div>
+            </div>
+            <span class="rum-u__num rum-u__num--dark">{{ slot.u }}</span>
+            <span class="rum-u__indicator"
+                  [class.rum-u__indicator--occ]="slot.etat === 'OCCUPE'"
+                  [class.rum-u__indicator--res]="slot.etat === 'RESERVE'"></span>
+
+            <div class="rum-u__content"></div>
+
+            <!-- ─────────────────────────────────────────── -->
+            <!-- Bloc label — contient le tooltip au hover   -->
+            <!-- ─────────────────────────────────────────── -->
+            <div class="rum-u__block-label"
+                 *ngIf="slot.isBlockStart || slot.isSingle"
+                 [style.--blk-h.px]="slot.blockSize * 40 + (slot.blockSize - 1) * 2"
+                 [style.background-color]="slot.couleur ?? '#64748b'"
+                 (mouseenter)="hoveredLabel.set(slot)"
+                 (mouseleave)="hoveredLabel.set(null)">
+
+              <span class="rum-u__service-name">
+                {{ truncate(slot.nomService, slot.blockSize * 4) }}
+              </span>
+              <span class="rum-u__block-size">{{ slot.blockSize }}U</span>
+
+              <!-- ✅ Tooltip DANS le label — s'affiche au hover du label -->
+              <div class="rum-tooltip rum-tooltip--label"
+                   [class.rum-tooltip--occ]="slot.etat === 'OCCUPE'"
+                   [class.rum-tooltip--res]="slot.etat === 'RESERVE'"
+                   [style.display]="hoveredLabel()?.u === slot.u ? 'block' : 'none'">
+
+
+
+                <!-- Nom serveur mis en avant -->
+                <div class="rum-tooltip__server" *ngIf="slot.nomServeur">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:.6">
+                    <rect x="2" y="3" width="20" height="5" rx="1"/>
+                    <rect x="2" y="10" width="20" height="5" rx="1"/>
+                    <rect x="2" y="17" width="20" height="5" rx="1"/>
+                    <circle cx="6" cy="5.5"  r="1" fill="currentColor"/>
+                    <circle cx="6" cy="12.5" r="1" fill="currentColor"/>
+                    <circle cx="6" cy="19.5" r="1" fill="currentColor"/>
+                  </svg>
+                  <span class="rum-tooltip__server-name">{{ slot.nomServeur }}</span>
+                </div>
+
+                <div class="rum-tooltip__body">
+                  <div class="rum-tooltip__row" *ngIf="slot.nomService">
+                    <span class="rum-tooltip__key">Service</span>
+                    <span class="rum-tooltip__val"
+                          [style.background-color]="slot.couleur ?? '#64748b'"
+                          [style.color]="'#fff'"
+                          style="padding:2px 10px;border-radius:20px;font-weight:700">
+                      {{ slot.nomService }}
+                    </span>
+                  </div>
+                  <div class="rum-tooltip__row">
+                    <span class="rum-tooltip__key">Bloc</span>
+                    <span class="rum-tooltip__val">
+                      {{ slot.blockSize }}U (U{{ slot.blockStart }}→U{{ slot.blockEnd }})
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <!-- fin tooltip label -->
+
+            </div>
+            <!-- fin bloc label -->
+
+            <div class="rum-u__screws rum-u__screws--right">
+              <div class="rum-u__screw rum-u__screw--dark"></div>
+              <div class="rum-u__screw rum-u__screw--dark"></div>
+            </div>
+
+            <!-- Tooltip slot (hover sur le slot lui-même) -->
+            <div class="rum-tooltip"
+                 [class.rum-tooltip--occ]="slot.etat === 'OCCUPE'"
+                 [class.rum-tooltip--res]="slot.etat === 'RESERVE'"
+                 [style.display]="hoveredU()?.u === slot.u ? 'block' : 'none'">
+
+              <div class="rum-tooltip__header">
+                <span class="rum-tooltip__dot"
+                      [class.rum-tooltip__dot--occ]="slot.etat === 'OCCUPE'"
+                      [class.rum-tooltip__dot--res]="slot.etat === 'RESERVE'"
+                      [style.background-color]="slot.couleur ?? null"></span>
+                <strong>U{{ slot.u }}</strong>
+                <span class="rum-tooltip__etat">{{ slot.etat === 'OCCUPE' ? 'Occupé' : 'Réservé' }}</span>
+              </div>
+
+              <div class="rum-tooltip__server" *ngIf="slot.nomServeur">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:.6">
+                  <rect x="2" y="3" width="20" height="5" rx="1"/>
+                  <rect x="2" y="10" width="20" height="5" rx="1"/>
+                  <rect x="2" y="17" width="20" height="5" rx="1"/>
+                  <circle cx="6" cy="5.5" r="1" fill="currentColor"/>
+                  <circle cx="6" cy="12.5" r="1" fill="currentColor"/>
+                  <circle cx="6" cy="19.5" r="1" fill="currentColor"/>
+                </svg>
+                <span class="rum-tooltip__server-name">{{ slot.nomServeur }}</span>
+              </div>
+
+              <div class="rum-tooltip__body">
+                <div class="rum-tooltip__row" *ngIf="slot.nomService">
+                  <span class="rum-tooltip__key">Service</span>
+                  <span class="rum-tooltip__val"
+                        [style.background-color]="slot.couleur ?? '#64748b'"
+                        [style.color]="'#fff'"
+                        style="padding:2px 10px;border-radius:20px;font-weight:700">
+                    {{ slot.nomService }}
+                  </span>
+                </div>
+                <div class="rum-tooltip__row">
+                  <span class="rum-tooltip__key">Bloc</span>
+                  <span class="rum-tooltip__val">{{ slot.blockSize }}U (U{{ slot.blockStart }}→U{{ slot.blockEnd }})</span>
+                </div>
+              </div>
+            </div>
+            <!-- fin tooltip slot -->
+
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="rum-rack-bottom">
+        <div class="rum-rack-bottom__bolt"></div>
+        <span class="rum-rack-bottom__label">BOTTOM</span>
+        <div class="rum-rack-bottom__bolt"></div>
+      </div>
+
+    </div>
+
+    <!-- PANNEAU DROIT -->
+    <div class="rum-side">
+
+      <div class="rum-legend-card">
+        <div class="rum-legend-card__title">STATUTS</div>
+        <div class="rum-legend-item">
+          <span class="rum-legend-dot rum-legend-dot--lib"></span>
+          <span>Libre</span>
+          <span class="rum-legend-count">{{ uStats().libre }}U</span>
+        </div>
+        <div class="rum-legend-item">
+          <span class="rum-legend-dot rum-legend-dot--occ"></span>
+          <span>Occupé</span>
+          <span class="rum-legend-count">{{ uStats().occupe }}U</span>
+        </div>
+        <div class="rum-legend-item">
+          <span class="rum-legend-dot rum-legend-dot--res"></span>
+          <span>Réservé</span>
+          <span class="rum-legend-count">{{ uStats().reserve }}U</span>
+        </div>
+      </div>
+
+      <div class="rum-services-card" *ngIf="servicesInRack().length">
+        <div class="rum-services-card__title">SERVICES</div>
+        <div class="rum-service-item" *ngFor="let svc of servicesInRack()">
+          <span class="rum-service-item__color" [style.background]="svc.couleur"></span>
+          <span class="rum-service-item__name">{{ svc.nom }}</span>
+          <span class="rum-service-item__u">{{ svc.uCount }}U</span>
+          <div class="rum-service-item__bar">
+            <div class="rum-service-item__bar-fill"
+                 [style.width.%]="(svc.uCount / uStats().total) * 100"
+                 [style.background]="svc.couleur"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rum-mini-rings">
+        <div class="rum-mini-ring rum-mini-ring--occ">
+          <div class="rum-mini-ring__circle">
+            <svg viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(239,68,68,.15)" stroke-width="7"/>
+              <circle cx="30" cy="30" r="24" fill="none" stroke="#ef4444" stroke-width="7"
+                stroke-dasharray="150.8"
+                [attr.stroke-dashoffset]="150.8 - (150.8 * uStats().tauxOccupe / 100)"
+                stroke-linecap="round" transform="rotate(-90 30 30)" class="ring-anim"/>
+            </svg>
+            <span>{{ uStats().tauxOccupe }}%</span>
+          </div>
+          <p>Occ.</p>
+        </div>
+        <div class="rum-mini-ring rum-mini-ring--lib">
+          <div class="rum-mini-ring__circle">
+            <svg viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(34,197,94,.15)" stroke-width="7"/>
+              <circle cx="30" cy="30" r="24" fill="none" stroke="#22c55e" stroke-width="7"
+                stroke-dasharray="150.8"
+                [attr.stroke-dashoffset]="150.8 - (150.8 * uStats().tauxLibre / 100)"
+                stroke-linecap="round" transform="rotate(-90 30 30)" class="ring-anim"/>
+            </svg>
+            <span>{{ uStats().tauxLibre }}%</span>
+          </div>
+          <p>Lib.</p>
+        </div>
+        <div class="rum-mini-ring rum-mini-ring--res">
+          <div class="rum-mini-ring__circle">
+            <svg viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(249,115,22,.15)" stroke-width="7"/>
+              <circle cx="30" cy="30" r="24" fill="none" stroke="#f97316" stroke-width="7"
+                stroke-dasharray="150.8"
+                [attr.stroke-dashoffset]="150.8 - (150.8 * uStats().tauxReserve / 100)"
+                stroke-linecap="round" transform="rotate(-90 30 30)" class="ring-anim"/>
+            </svg>
+            <span>{{ uStats().tauxReserve }}%</span>
+          </div>
+          <p>Rés.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

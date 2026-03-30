@@ -1,0 +1,458 @@
+<div class="page-container">
+
+  <div *ngIf="showNotification()" class="notification"
+       [ngClass]="{'notification-success': notificationType()==='success',
+                   'notification-error':   notificationType()==='error'}">
+    <span>{{ notificationMessage() }}</span>
+    <button class="notification-close" (click)="hideNotification()">×</button>
+  </div>
+
+  <header class="page-header">
+    <button (click)="cancel()" class="btn-back">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"/>
+      </svg>
+      Retour
+    </button>
+    <h1>{{ isEditMode() ? 'Modifier le serveur' : 'Nouveau serveur' }}</h1>
+    <ng-container *ngIf="isEditMode()">
+      <button (click)="confirmDelete()" class="btn-icon-danger" title="Supprimer" [disabled]="deleteLoading()">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"/>
+        </svg>
+      </button>
+    </ng-container>
+  </header>
+
+  <main class="content">
+    <div *ngIf="loading()" class="loading-container">
+      <div class="spinner-large"></div>
+      <p>Chargement...</p>
+    </div>
+
+    <ng-container *ngIf="!loading()">
+      <div class="form-layout">
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             SIDEBAR RACK
+        ═══════════════════════════════════════════════════════════════════ -->
+        <aside class="rack-sidebar" *ngIf="selectedRackId()">
+
+          <div class="rack-sidebar-header">
+            <div class="rack-sidebar-title">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M5 3a1 1 0 000 2h10a1 1 0 100-2H5zM3 7a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/>
+              </svg>
+              <span>{{ currentRackName }}</span>
+            </div>
+            <span class="rack-u-total">{{ rackUCount() }}U</span>
+          </div>
+
+          <div class="rack-legend">
+            <div style="display:flex; gap:20px; align-items:center;">
+              <span class="leg-item"><span class="leg-dot leg-libre"></span>Libre ({{ freeCount() }})</span>
+              <span class="leg-item"><span class="leg-dot leg-selected"></span>Sélectionné</span>
+            </div>
+            <div style="display:flex; gap:20px; align-items:center;">
+              <span class="leg-item">Occupé ({{ occupiedCount() }})</span>
+              <span class="leg-item">Réservé ({{ reservedCount() }})</span>
+            </div>
+          </div>
+
+          <div *ngIf="selectedUStart() !== null && serveur().dimensionU" class="selection-summary">
+            <div class="sel-label">Position sélectionnée</div>
+            <div class="sel-value">
+              U{{ selectedUStart() }}
+              <ng-container *ngIf="serveur().dimensionU! > 1">
+                → U{{ selectedUStart()! + serveur().dimensionU! - 1 }}
+              </ng-container>
+            </div>
+            <div class="sel-detail">
+              {{ serveur().dimensionU }}U · {{ installationType() === 'RESERVED' ? 'Réservation' : 'Installation' }}
+            </div>
+          </div>
+
+          <div *ngIf="loadingPositions()" class="rack-loading">
+            <span class="spinner-xs"></span> Chargement des positions...
+          </div>
+
+          <div *ngIf="!loadingPositions()" class="rack-body">
+            <ng-container *ngFor="let slot of rackSlots()">
+              <div class="rack-u"
+                   [class.rack-u--libre]="slot.state === 'libre'"
+                   [class.rack-u--selected]="slot.state === 'selected'"
+                   [class.rack-u--no-color-occupe]="slot.state === 'occupe' && !slot.couleur"
+                   [class.rack-u--no-color-reserve]="slot.state === 'reserve' && !slot.couleur"
+                   [class.rack-u--block-start]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.isBlockStart && slot.blockSize > 1"
+                   [class.rack-u--block-mid]="(slot.state === 'occupe' || slot.state === 'reserve') && !slot.isBlockStart && !slot.isBlockEnd"
+                   [class.rack-u--block-end]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.isBlockEnd && slot.blockSize > 1"
+                   [class.rack-u--block-single]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.blockSize === 1"
+                   [style.background-color]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur ? slot.couleur : null"
+                   [style.border-top]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur && slot.isBlockStart ? '2px solid ' + slot.couleur : null"
+                   [style.border-bottom]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur && slot.isBlockEnd ? '2px solid ' + slot.couleur : null"
+                   [title]="slot.tooltip">
+
+                <div class="rack-screw-col">
+                  <div class="rack-screw"></div>
+                  <div class="rack-screw"></div>
+                </div>
+
+                <span class="rack-u-num"
+                      [style.color]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur ? '#ffffff' : null"
+                      [style.background-color]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur ? 'rgba(0,0,0,0.15)' : null"
+                      [style.border-right-color]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur ? 'rgba(255,255,255,0.2)' : null">
+                  {{ slot.u }}
+                </span>
+
+                <span class="rack-u-indicator"
+                      [class.rack-u-indicator--libre]="slot.state === 'libre'"
+                      [class.rack-u-indicator--selected]="slot.state === 'selected'"
+                      [class.rack-u-indicator--occupe]="slot.state === 'occupe'"
+                      [class.rack-u-indicator--reserve]="slot.state === 'reserve'"
+                      [style.background-color]="(slot.state === 'occupe' || slot.state === 'reserve') && slot.couleur ? 'rgba(0,0,0,0.2)' : null">
+                </span>
+
+                <div class="rack-u-content">
+                  <span *ngIf="slot.state === 'libre'"    class="rack-state-text rack-state-text--libre">Libre</span>
+                  <span *ngIf="slot.state === 'selected'" class="rack-state-text rack-state-text--selected">Sélectionné</span>
+
+                  <ng-container *ngIf="slot.state === 'occupe' || slot.state === 'reserve'">
+                    <div *ngIf="slot.isBlockStart && slot.nomServeur"
+                         class="rack-server-name-overlay"
+                         [style.height.px]="slot.blockSize * 36 + (slot.blockSize - 1) * 2">
+                      <span class="rack-server-name-text">{{ slot.nomServeur }}</span>
+                      <span *ngIf="slot.blockSize > 1" class="rack-server-size-badge">{{ slot.blockSize }}U</span>
+                    </div>
+                  </ng-container>
+                </div>
+
+                <div class="rack-screw-col">
+                  <div class="rack-screw"></div>
+                  <div class="rack-screw"></div>
+                </div>
+
+              </div>
+            </ng-container>
+          </div>
+
+        </aside>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             FORMULAIRE
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div class="form-cards">
+
+          <!-- CARD 1 — LOCALISATION -->
+          <div class="form-card">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"/>
+              </svg>
+              <span>Localisation</span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="dc-select">Data Center</label>
+                <select id="dc-select"
+                        [ngModel]="selectedDcId()"
+                        (ngModelChange)="selectedDcId.set($event); onDcChange()">
+                  <option [ngValue]="null">-- Sélectionner un data center --</option>
+                  <option *ngFor="let dc of datacenters()" [ngValue]="dc.id">{{ dc.nomDC }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="salle-select">Salle serveur</label>
+                <select id="salle-select"
+                        [ngModel]="selectedSalleId()"
+                        (ngModelChange)="selectedSalleId.set($event); onSalleChange()"
+                        [disabled]="!selectedDcId()">
+                  <option [ngValue]="null">-- Sélectionner une salle --</option>
+                  <option *ngFor="let s of filteredSalles()" [ngValue]="s.id">{{ s.nomSalle }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="rangee-select">Rangée</label>
+                <select id="rangee-select"
+                        [ngModel]="selectedRangeeId()"
+                        (ngModelChange)="selectedRangeeId.set($event); onRangeeChange()"
+                        [disabled]="!selectedSalleId()">
+                  <option [ngValue]="null">-- Sélectionner une rangée --</option>
+                  <option *ngFor="let r of filteredRangees()" [ngValue]="r.id">Rangée {{ r.nom }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="rack-select">Rack</label>
+                <select id="rack-select"
+                        [ngModel]="selectedRackId()"
+                        (ngModelChange)="selectedRackId.set($event); onRackChange()"
+                        [disabled]="!selectedRangeeId()">
+                  <option [ngValue]="null">-- Sélectionner un rack --</option>
+                  <option *ngFor="let r of filteredRacks()" [ngValue]="r.id">{{ r.nomRack || 'Rack #' + r.id }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="dim-u">Dimension U <span class="required">*</span></label>
+                <input id="dim-u" type="number" min="1" [max]="rackUCount()"
+                       [value]="serveur().dimensionU ?? ''"
+                       (input)="onDimensionUChange($any($event.target).value)"
+                       placeholder="Ex: 2U"
+                       [disabled]="!selectedRackId()" />
+                <span class="hint-text" *ngIf="!selectedRackId()">Sélectionnez d'abord un rack</span>
+              </div>
+
+              <div class="form-group">
+                <label for="u-select">Position U <span class="required">*</span></label>
+
+                <ng-container *ngIf="selectedRackId() && serveur().dimensionU && !loadingPositions() && availableSlots().length > 0">
+                  <select id="u-select"
+                          [ngModel]="selectedUStart()"
+                          (ngModelChange)="selectedUStart.set($event)">
+                    <option [ngValue]="null">-- Choisir la position de départ --</option>
+                    <option *ngFor="let slot of availableSlots()" [ngValue]="slot.start">{{ slot.label }}</option>
+                  </select>
+                </ng-container>
+
+                <div *ngIf="!selectedRackId()" class="info-message" >
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"/>
+                  </svg>
+                  <span>Sélectionnez un rack</span>
+                </div>
+
+                <div *ngIf="selectedRackId() && !serveur().dimensionU" class="info-message" >
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"/>
+                  </svg>
+                  <span>Saisissez la dimension U</span>
+                </div>
+
+                <div *ngIf="selectedRackId() && serveur().dimensionU && loadingPositions()" class="info-message">
+                  <span class="spinner-xs"></span>
+                  <span>Calcul des positions...</span>
+                </div>
+
+                <div *ngIf="selectedRackId() && serveur().dimensionU && !loadingPositions() && availableSlots().length === 0" class="info-message error">
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"/>
+                  </svg>
+                  <span>Aucune plage disponible pour {{ serveur().dimensionU }}U</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group full-width">
+                <label>Type d'occupation <span class="required">*</span></label>
+                <div class="radio-group">
+                  <label class="radio-option" [class.active]="installationType() === 'INSTALLED'">
+                    <input type="radio" name="installType" value="INSTALLED"
+                           [checked]="installationType() === 'INSTALLED'"
+                           (change)="onInstallationTypeChange('INSTALLED')" />
+                    <div class="radio-content">
+                      <span class="radio-title">Serveur installé</span>
+                      <span class="radio-desc">Physiquement installé — service requis</span>
+                    </div>
+                  </label>
+                  <label class="radio-option" [class.active]="installationType() === 'RESERVED'">
+                    <input type="radio" name="installType" value="RESERVED"
+                           [checked]="installationType() === 'RESERVED'"
+                           (change)="onInstallationTypeChange('RESERVED')" />
+                    <div class="radio-content">
+                      <span class="radio-title">Place réservée</span>
+                      <span class="radio-desc">Espace réservé sans équipement</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2 — IDENTIFICATION -->
+          <div class="form-card">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z"/>
+              </svg>
+              <span>Identification</span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="nom-serveur">Nom du serveur <span class="required">*</span></label>
+                <input id="nom-serveur" type="text"
+                       [value]="serveur().nomServeur ?? ''"
+                       (input)="updateField('nomServeur', $any($event.target).value)"
+                       placeholder="Ex: SRV-PROD-01" />
+              </div>
+
+              <div class="form-group">
+                <label for="fournisseur">Fournisseur</label>
+                <input id="fournisseur" type="text"
+                       [value]="serveur().fournisseur ?? ''"
+                       (input)="updateField('fournisseur', $any($event.target).value)"
+                       placeholder="Ex: Dell, HP, Supermicro" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="service-select" class="required">
+                  Service <span *ngIf="installationType() === 'INSTALLED'" class="required">*</span>
+                </label>
+                <select id="service-select"
+                        [ngModel]="selectedServiceId()"
+                        (ngModelChange)="selectedServiceId.set($event); onServiceChange()">
+                  <option [ngValue]="null">-- Sélectionner un service --</option>
+                  <option *ngFor="let svc of services()" [ngValue]="svc.id">{{ svc.nomService }}</option>
+                </select>
+                <span *ngIf="installationType() === 'RESERVED'" class="hint-text">Non requis pour une réservation</span>
+                <div *ngIf="getSelectedService() as svc" class="service-chip-container">
+                  <span class="service-chip"
+                        [style.background]="svc.couleur || '#e2e8f0'"
+                        [style.color]="getServiceTextColor(svc.couleur)">
+                    {{ svc.nomService }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="date-install">Date d'installation</label>
+                <input id="date-install" type="date"
+                       [value]="serveur().dateInstallation ?? ''"
+                       (change)="updateField('dateInstallation', $any($event.target).value)" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="date-on">Date power on</label>
+                <input id="date-on" type="date"
+                       [value]="serveur().datePowerOn ?? ''"
+                       (change)="updateField('datePowerOn', $any($event.target).value)" />
+              </div>
+              <div class="form-group">
+                <label for="date-off">Date power off</label>
+                <input id="date-off" type="date"
+                       [value]="serveur().datePowerOff ?? ''"
+                       (change)="updateField('datePowerOff', $any($event.target).value)" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="conso">Consommation (kW)</label>
+                <input id="conso" type="number" step="0.01" min="0"
+                       [value]="serveur().consommationKW ?? ''"
+                       (input)="updateField('consommationKW', parseNullableNumber($any($event.target).value))"
+                       placeholder="Ex: 1.25" />
+              </div>
+              <div class="form-group"></div>
+            </div>
+          </div>
+
+          <!-- CARD 3 — ALIMENTATION & SÉRIE -->
+          <div class="form-card">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"/>
+              </svg>
+              <span>Alimentation &amp; Série</span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="alim">Alimentation</label>
+                <select id="alim"
+                        [ngModel]="serveur().alimentation"
+                        (ngModelChange)="updateField('alimentation', $event || undefined)">
+                  <option [ngValue]="null">-- Sélectionner --</option>
+                  <option *ngFor="let opt of alimentationOptions" [ngValue]="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="type-alim">Type alimentation</label>
+                <select id="type-alim"
+                        [ngModel]="serveur().typeAlimentation"
+                        (ngModelChange)="updateField('typeAlimentation', $event || undefined)">
+                  <option [ngValue]="null">-- Sélectionner --</option>
+                  <option *ngFor="let opt of typeAlimentationOptions" [ngValue]="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sn-fourn">SN fournisseur</label>
+                <input id="sn-fourn" type="text"
+                       [value]="serveur().snFournisseur ?? ''"
+                       (input)="updateField('snFournisseur', $any($event.target).value)"
+                       placeholder="Serial fournisseur" />
+              </div>
+              <div class="form-group">
+                <label for="sn-audit">SN audit</label>
+                <input id="sn-audit" type="text"
+                       [value]="serveur().snAudit ?? ''"
+                       (input)="updateField('snAudit', $any($event.target).value)"
+                       placeholder="Serial audit" />
+              </div>
+            </div>
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="form-actions">
+            <button type="button" (click)="cancel()" class="btn btn-secondary" [disabled]="submitLoading()">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
+              </svg>
+              Annuler
+            </button>
+            <button type="button" (click)="onSubmit()" class="btn btn-primary"
+                    [disabled]="submitLoading() || !isFormValid()">
+              <span *ngIf="submitLoading()" class="spinner-sm"></span>
+              <svg *ngIf="!submitLoading()" width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+              </svg>
+              {{ submitLoading() ? 'Enregistrement...' : (isEditMode() ? 'Mettre à jour' : 'Créer le serveur') }}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </ng-container>
+  </main>
+
+  <!-- MODAL SUPPRESSION -->
+  <div *ngIf="showDeleteModal()" class="modal-overlay" (click)="cancelDelete()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" class="modal-icon warning">
+          <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"/>
+        </svg>
+        <h3>Confirmer la suppression</h3>
+      </div>
+      <div class="modal-body">
+        <p>Supprimer <strong>"{{ serveur().nomServeur || serveur().id }}"</strong> ?</p>
+        <p class="warning-text">Cette action est irréversible et libérera toutes ses positions U.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" (click)="cancelDelete()" [disabled]="deleteLoading()">Annuler</button>
+        <button class="btn btn-danger" (click)="confirmDeleteAction()" [disabled]="deleteLoading()">
+          <span *ngIf="deleteLoading()" class="spinner-sm"></span>
+          {{ deleteLoading() ? 'Suppression...' : 'Supprimer définitivement' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

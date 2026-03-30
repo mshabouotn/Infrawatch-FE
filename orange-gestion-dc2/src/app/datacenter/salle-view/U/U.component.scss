@@ -1,0 +1,644 @@
+// ============================================================
+// RACK U MODAL
+// ============================================================
+
+@keyframes rumOverlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes rumModalIn {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(.9); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes rumSlotIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes ringDraw {
+  from { stroke-dashoffset: 150.8; }
+}
+@keyframes barGrow {
+  from { width: 0 !important; }
+}
+@keyframes stripShimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes rumHighlight {
+  0%   { box-shadow: 0 0 0 10px rgba(59,130,246,.5), 0 4px 14px rgba(0,0,0,.4); }
+  100% { box-shadow: 0 0 0 4px rgba(59,130,246,.3),  0 4px 14px rgba(0,0,0,.4); }
+}
+
+// ── Overlay ────────────────────────────────────────────────
+.rum-overlay {
+  position: fixed; inset: 0;
+  background: rgba(10,14,28,.68);
+  backdrop-filter: blur(7px);
+  z-index: 1200;
+  animation: rumOverlayIn .25s ease-out;
+  cursor: pointer;
+}
+
+// ── Modal ──────────────────────────────────────────────────
+.rum-modal {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(960px, 96vw);
+  max-height: 90vh;
+  background: #0f172a;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 50px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05), inset 0 1px 0 rgba(255,255,255,.08);
+  z-index: 1201;
+  display: flex; flex-direction: column;
+  overflow: hidden; opacity: 0; pointer-events: none;
+
+  &--open {
+    animation: rumModalIn .38s cubic-bezier(.34,1.56,.64,1) forwards;
+    pointer-events: auto;
+  }
+  &::-webkit-scrollbar { width: 0; }
+}
+
+// ── Top strip ──────────────────────────────────────────────
+.rum-top-strip {
+  height: 3px; flex-shrink: 0;
+  background: linear-gradient(90deg, #2563eb 0%, #06b6d4 30%, #6366f1 60%, #2563eb 100%);
+  background-size: 600px 100%;
+  animation: stripShimmer 3s linear infinite;
+}
+
+// ── Header ─────────────────────────────────────────────────
+.rum-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 18px 24px 14px;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  flex-shrink: 0;
+
+  &__left  { display: flex; align-items: center; gap: 14px; }
+  &__right { display: flex; align-items: center; gap: 16px; }
+
+  &__rack-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: linear-gradient(135deg, #1e40af, #2563eb);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(37,99,235,.4);
+  }
+
+  &__info { display: flex; flex-direction: column; gap: 2px; }
+  &__label { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,.35); text-transform: uppercase; }
+  &__name  { font-size: 22px; font-weight: 900; margin: 0; color: #fff; letter-spacing: -.02em; }
+  &__sub   { font-size: 12px; color: rgba(255,255,255,.4); font-weight: 500; }
+}
+
+// ── Barre de recherche ─────────────────────────────────────
+.rum-search-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px; padding: 6px 10px;
+  min-width: 210px;
+  transition: border-color .2s, background .2s, box-shadow .2s;
+
+  &:focus-within {
+    border-color: rgba(37,99,235,.6);
+    background: rgba(37,99,235,.08);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+  }
+
+  &__icon { color: rgba(255,255,255,.35); display: flex; align-items: center; flex-shrink: 0; }
+
+  &__input {
+    flex: 1; background: none; border: none; outline: none;
+    color: #fff; font-size: 13px; font-weight: 600; min-width: 0;
+    &::placeholder { color: rgba(255,255,255,.3); font-weight: 400; }
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    -moz-appearance: textfield;
+  }
+
+  &__clear {
+    background: rgba(255,255,255,.1); border: none; border-radius: 50%;
+    width: 20px; height: 20px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,.5); cursor: pointer; flex-shrink: 0;
+    transition: all .15s;
+    &:hover { background: #ef4444; color: #fff; }
+  }
+
+  &__badge {
+    font-size: 11px; font-weight: 800; color: #93c5fd;
+    background: rgba(37,99,235,.25); border: 1px solid rgba(37,99,235,.4);
+    padding: 2px 8px; border-radius: 8px; letter-spacing: .04em; flex-shrink: 0;
+    animation: rumSlotIn .2s ease-out;
+  }
+}
+
+// ── Close ──────────────────────────────────────────────────
+.rum-close {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.6); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s; flex-shrink: 0;
+  &:hover { background: #ef4444; color: #fff; transform: rotate(90deg) scale(1.1); border-color: #ef4444; }
+}
+
+// ── Progress bar ───────────────────────────────────────────
+.rum-progress-bar {
+  display: flex; height: 4px; flex-shrink: 0;
+  background: rgba(255,255,255,.06);
+
+  &__seg {
+    transition: width .8s cubic-bezier(.34,1.56,.64,1);
+    animation: barGrow .8s cubic-bezier(.34,1.56,.64,1) .2s both;
+    &--occ { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    &--res { background: linear-gradient(90deg, #f97316, #ea580c); }
+    &--lib { background: linear-gradient(90deg, #22c55e, #16a34a); }
+  }
+}
+
+// ── Loading ────────────────────────────────────────────────
+.rum-loading {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 16px; min-height: 280px;
+  p { color: rgba(255,255,255,.4); font-size: 14px; font-weight: 500; margin: 0; }
+}
+
+.rum-spinner {
+  position: relative; width: 44px; height: 44px;
+  &::before, &::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+  &::before { border: 3px solid rgba(37,99,235,.15); }
+  &::after  { border: 3px solid transparent; border-top-color: #2563eb; border-right-color: #06b6d4; animation: spin .7s linear infinite; }
+}
+
+// ── Body ───────────────────────────────────────────────────
+.rum-body { display: flex; gap: 0; flex: 1; overflow: hidden; }
+
+.rum-rack-wrap {
+  display: flex; flex-direction: column;
+  flex: 3; min-width: 0;
+  background: #1a1a2e;
+  border-right: 1px solid rgba(255,255,255,.07);
+  overflow-y: auto; overflow-x: hidden;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(37,99,235,.5); border-radius: 4px; }
+}
+
+.rum-side {
+  flex: 2; display: flex; flex-direction: column; gap: 16px;
+  background: #0f172a; overflow-y: auto; padding: 20px;
+  min-width: 220px; max-width: 300px;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(37,99,235,.4); border-radius: 4px; }
+}
+
+// ── Rack top/bottom ────────────────────────────────────────
+.rum-rack-top, .rum-rack-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; background: #0f0f1a;
+  border-bottom: 2px solid rgba(37,99,235,.3);
+  flex-shrink: 0;
+
+  &__bolt {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #4a5568, #1a202c);
+    border: 1px solid rgba(255,255,255,.2);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.3), 0 1px 3px rgba(0,0,0,.5);
+  }
+  &__label { font-size: 9px; font-weight: 800; letter-spacing: .16em; color: rgba(37,99,235,.7); text-transform: uppercase; }
+}
+.rum-rack-bottom { border-bottom: none; border-top: 2px solid rgba(37,99,235,.3); }
+
+// ── Rack slots ─────────────────────────────────────────────
+.rum-rack-slots {
+  display: flex; flex-direction: column;
+  padding: 4px 10px 4px 120px;
+  gap: 2px;
+}
+
+// ── U slot ─────────────────────────────────────────────────
+.rum-u {
+  display: flex; align-items: stretch;
+  height: 40px; min-height: 40px; max-height: 40px;
+  border-radius: 8px; border: 1px solid transparent;
+  position: relative; overflow: visible;
+  cursor: default; transition: filter .18s, box-shadow .18s;
+  animation: rumSlotIn .35s ease-out both;
+
+  @for $i from 1 through 60 {
+    &:nth-child(#{$i}) { animation-delay: #{$i * 0.012}s; }
+  }
+
+  &:hover { filter: brightness(1.12); box-shadow: 0 4px 14px rgba(0,0,0,.4); z-index: 50; }
+
+  &--libre { background: rgba(34,197,94,.07); border-color: rgba(34,197,94,.2); &:hover { background: rgba(34,197,94,.13); border-color: rgba(34,197,94,.4); } }
+  &--occ   { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.3); }
+  &--res   { background: rgba(249,115,22,.12); border-color: rgba(249,115,22,.3); }
+  &--colored { border-color: rgba(255,255,255,.15) !important; }
+
+  &--block-start { border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; margin-bottom: 1px; border-top-width: 2px !important; }
+  &--block-mid   { border-radius: 3px; border-top-color: rgba(255,255,255,.08) !important; border-bottom-color: rgba(255,255,255,.08) !important; }
+  &--block-end   { border-top-left-radius: 3px; border-top-right-radius: 3px; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; margin-top: 1px; border-bottom-width: 2px !important; }
+  &--block-single { border-radius: 12px; border-width: 2px !important; }
+
+  &--highlighted {
+    outline: 2px solid #3b82f6 !important;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 4px rgba(59,130,246,.3), 0 4px 14px rgba(0,0,0,.4) !important;
+    z-index: 10;
+    animation: rumHighlight .7s ease-out !important;
+  }
+}
+
+// ── Screws ─────────────────────────────────────────────────
+.rum-u__screws {
+  width: 16px; display: flex; flex-direction: column;
+  align-items: center; justify-content: space-around;
+  padding: 5px 2px; background: rgba(0,0,0,.2);
+  border-radius: 6px 0 0 6px; flex-shrink: 0;
+  &--right { border-radius: 0 6px 6px 0; }
+}
+.rum-u__screw {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #718096, #2d3748);
+  border: 1px solid rgba(255,255,255,.15);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.2);
+  &--dark { background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.3), rgba(0,0,0,.4)); }
+}
+
+// ── Numéro U ───────────────────────────────────────────────
+.rum-u__num {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; min-width: 34px;
+  font-size: 11px; font-weight: 800;
+  font-family: 'Monaco', 'Menlo', monospace;
+  color: rgba(255,255,255,.4);
+  background: rgba(0,0,0,.2);
+  border-right: 1px solid rgba(255,255,255,.07);
+  flex-shrink: 0; z-index: 1;
+  &--dark { color: rgba(255,255,255,.85); background: rgba(0,0,0,.25); text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+}
+
+// ── Indicateur ─────────────────────────────────────────────
+.rum-u__indicator {
+  width: 4px; flex-shrink: 0; height: 100%; z-index: 1;
+  &--libre { background: linear-gradient(to bottom, #22c55e, #16a34a); }
+  &--occ   { background: linear-gradient(to bottom, #ef4444, #dc2626); }
+  &--res   { background: linear-gradient(to bottom, #f97316, #ea580c); }
+}
+
+// ── Content ────────────────────────────────────────────────
+.rum-u__content { flex: 1; display: flex; align-items: center; padding: 0 8px; min-width: 0; height: 40px; position: relative; }
+
+// ── Bloc label ─────────────────────────────────────────────
+.rum-u__block-label {
+  position: absolute;
+  right: calc(100% + 4px);
+  top: 0;
+  width: 110px;
+  height: var(--blk-h, 40px);
+  border-radius: 10px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 3px;
+  z-index: 20;
+  overflow: visible;                         // ← visible pour que le tooltip sorte
+  box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 1.5px rgba(255,255,255,.2);
+  writing-mode: horizontal-tb;
+  padding: 4px 8px;
+  pointer-events: auto;
+  cursor: default;
+  transition: filter .18s, box-shadow .18s;
+
+  &:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 4px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,255,255,.4);
+  }
+}
+
+// ── Nom service dans label ─────────────────────────────────
+.rum-u__service-name {
+  font-size: 11px; font-weight: 900; color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.5);
+  letter-spacing: .03em;
+  display: block; text-align: center;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  width: 100%;
+}
+
+.rum-u__block-size {
+  font-size: 10px; font-weight: 800;
+  color: rgba(255,255,255,.8);
+  letter-spacing: .08em; line-height: 1;
+}
+
+// ── Label LIBRE ────────────────────────────────────────────
+.rum-u__block-label--libre {
+  background-color: rgba(34,197,94,.25) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(34,197,94,.4);
+
+  .rum-u__service-name {
+    color: rgba(34,197,94,.9);
+    text-shadow: 0 0 8px rgba(34,197,94,.4);
+    font-size: 10px;
+  }
+}
+
+// ── Tooltip slot (hover sur le slot lui-même) ──────────────
+.rum-tooltip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%; transform: translateY(-50%);
+  min-width: 200px; max-width: 250px;
+  background: #1e293b;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.05);
+  z-index: 9999; pointer-events: none;
+  animation: rumSlotIn .15s ease-out;
+  overflow: hidden;
+
+  &::before {
+    content: ''; position: absolute; right: 100%; top: 50%;
+    transform: translateY(-50%);
+    border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+    border-right: 7px solid #1e293b;
+  }
+
+  &--libre { border-color: rgba(34,197,94,.35); }
+  &--occ   { border-color: rgba(239,68,68,.35); }
+  &--res   { border-color: rgba(249,115,22,.35); }
+
+  &__header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,.06);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    font-size: 13px; font-weight: 700; color: #fff;
+  }
+
+  &__etat {
+    margin-left: auto; font-size: 10px; font-weight: 800;
+    padding: 2px 8px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+
+  &--libre &__etat { background: rgba(34,197,94,.2);  color: #86efac; }
+  &--occ   &__etat { background: rgba(239,68,68,.2);  color: #fca5a5; }
+  &--res   &__etat { background: rgba(249,115,22,.2); color: #fdba74; }
+
+  // Bloc serveur mis en avant
+  &__server {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px;
+    background: rgba(255,255,255,.05);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+
+  &__server-name {
+    font-size: 14px; font-weight: 800; color: #fff;
+    letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+  }
+
+  &__body { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
+
+  &__row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+
+  &__key { color: rgba(255,255,255,.4); font-weight: 600; min-width: 50px; flex-shrink: 0; }
+  &__val { color: rgba(255,255,255,.85); font-weight: 600; }
+
+  &__dot {
+    right: -2px;   width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    &--libre { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,.6); }
+    &--occ   { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,.6); }
+    &--res   { background: #f97316; box-shadow: 0 0 6px rgba(249,115,22,.6); }
+  }
+
+  // Tooltip LIBRE inline (flex)
+  &--libre {
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; color: rgba(255,255,255,.75);
+    strong { color: #86efac; }
+    &::before { border-right-color: #1e293b; }
+  }
+
+  // ── Tooltip déclenché par hover sur le label ─────────────
+  // Positionné à DROITE du label (donc à gauche du rack)
+  // z-index élevé pour passer au-dessus de tout
+  &--label {
+    position: absolute;
+    left: calc(100% + 10px);   // à droite du label (vers le rack)
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10000;
+    pointer-events: none;
+    min-width: 200px; max-width: 250px;
+    // Flèche pointant vers la gauche (vers le label)
+    &::before {
+      content: ''; position: absolute;
+      right: 100%; top: 50%;
+      transform: translateY(-50%);
+      border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+      border-right: 7px solid #1e293b;
+    }
+  }
+}
+
+// ── Légende ────────────────────────────────────────────────
+.rum-legend-card {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px; padding: 14px 16px;
+  &__title { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,.3); text-transform: uppercase; margin-bottom: 12px; }
+}
+
+.rum-legend-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 600; color: rgba(255,255,255,.7);
+  padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.05);
+  &:last-child { border-bottom: none; }
+}
+
+.rum-legend-dot {
+  width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
+  &--lib { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,.5); }
+  &--occ { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,.5); }
+  &--res { background: #f97316; box-shadow: 0 0 6px rgba(249,115,22,.5); }
+}
+
+.rum-legend-count {
+  margin-left: auto; font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,.4); background: rgba(255,255,255,.06);
+  padding: 2px 8px; border-radius: 10px;
+}
+
+// ── Services card ──────────────────────────────────────────
+.rum-services-card {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px; padding: 14px 16px;
+  &__title { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,.3); text-transform: uppercase; margin-bottom: 12px; }
+}
+
+.rum-service-item {
+  display: grid; grid-template-columns: 12px 1fr auto; grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 2px; padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  &:last-child { border-bottom: none; }
+
+  &__color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; grid-row: 1; align-self: center; box-shadow: 0 0 6px rgba(0,0,0,.3); }
+  &__name  { font-size: 13px; font-weight: 700; color: rgba(255,255,255,.8); grid-column: 2; grid-row: 1; align-self: center; white-space: nowrap; overflow: visible; }
+  &__u     { font-size: 11px; font-weight: 800; color: rgba(255,255,255,.4); grid-column: 3; grid-row: 1; align-self: center; background: rgba(255,255,255,.07); padding: 2px 8px; border-radius: 10px; }
+  &__bar   { grid-column: 2 / 4; grid-row: 2; height: 3px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
+  &__bar-fill { height: 100%; border-radius: 3px; animation: barGrow .7s ease-out .3s both; opacity: .8; }
+}
+
+// ── Mini rings ─────────────────────────────────────────────
+.rum-mini-rings {
+  display: flex; justify-content: space-around;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px; padding: 16px 10px;
+}
+
+.rum-mini-ring {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  position: relative; width: 68px;
+
+  .rum-mini-ring__circle {
+    position: relative; width: 60px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+
+    svg { position: absolute; inset: 0; width: 60px; height: 60px; .ring-anim { animation: ringDraw .9s ease-out .4s both; } }
+    > span { position: relative; z-index: 1; font-size: 13px; font-weight: 900; line-height: 1; text-align: center; }
+  }
+
+  > p { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0; color: rgba(255,255,255,.35); }
+
+  &--occ .rum-mini-ring__circle > span { color: #fca5a5; text-shadow: 0 0 10px rgba(239,68,68,.5); }
+  &--lib .rum-mini-ring__circle > span { color: #86efac; text-shadow: 0 0 10px rgba(34,197,94,.5); }
+  &--res .rum-mini-ring__circle > span { color: #fdba74; text-shadow: 0 0 10px rgba(249,115,22,.5); }
+}
+
+// ── Responsive ─────────────────────────────────────────────
+@media (max-width: 700px) {
+  .rum-modal { width: 98vw; max-height: 95vh; }
+  .rum-body { flex-direction: column; overflow-y: auto; }
+  .rum-rack-wrap { flex: none; width: 100%; min-width: 0; border-right: none; border-bottom: 1px solid rgba(255,255,255,.07); max-height: 45vh; overflow-y: auto; }
+  .rum-side { flex: none; max-width: 100%; padding: 14px; }
+  .rum-header { flex-wrap: wrap; padding: 14px 16px 10px; }
+  .rum-header__right { gap: 10px; }
+}
+
+@media (max-width: 480px) {
+  .rum-u__service-name { font-size: 11px; padding: 2px 8px; }
+
+  .rum-tooltip {
+    left: auto; right: calc(100% + 10px);
+    &::before {
+      right: auto; left: 100%;
+      border-right: none; border-left: 7px solid #1e293b;
+    }
+  }
+
+  .rum-tooltip--label {
+    left: auto; right: calc(100% + 10px);
+    &::before {
+      right: auto; left: 100%;
+      border-right: none; border-left: 7px solid #1e293b;
+    }
+  }
+}
+
+
+// ============================================================
+// BOUTON NOUVEAU SERVEUR
+// ============================================================
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  border: none;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  letter-spacing: 0.02em;
+  margin-left: auto; // Pousse le bouton à droite mais colle à la recherche
+
+  &:hover {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.4);
+  }
+
+  &:active {
+    transform: translateY(0);
+    transition: all 0.05s ease;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2;
+  }
+}
+
+// Ajustement du conteneur .rum-header__right pour réduire l'espace
+.rum-header__right {
+  gap: 12px; // Réduit l'écart entre les éléments de 16px à 12px
+}
+
+// Version responsive du bouton
+@media (max-width: 700px) {
+  .btn-primary {
+    padding: 6px 12px;
+    font-size: 12px;
+    gap: 6px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  .rum-header__right {
+    gap: 8px; // Encore plus serré sur tablette
+  }
+}
+
+@media (max-width: 480px) {
+  .btn-primary {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .rum-header__right {
+    gap: 6px;
+  }
+}

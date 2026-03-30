@@ -1,3 +1,5 @@
+import { Rangee } from "./rangee.model";
+
 export interface UserMini {
   id: number;
   username: string;
@@ -19,6 +21,7 @@ export interface Salle {
   photoSalle?: string;
   responsables?: UserMini[];
   responsablesIds?: number[];
+  rangees?: Rangee[];
 }
 
 export const TYPE_SALLE_OPTIONS = [

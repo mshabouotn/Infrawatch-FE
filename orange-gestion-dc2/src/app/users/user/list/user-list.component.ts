@@ -5,13 +5,14 @@ import { UserService } from '../../services/user.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { User } from '../../user.model';
 import { Router, ActivatedRoute } from '@angular/router';
+import { ExportExcelComponent } from '../../../datacenter/export-excel.component';
 
 // @Component déclare ce fichier comme un composant Angular.
 // Il relie la logique TypeScript, le template HTML et le style CSS.
 @Component({
   selector: 'app-user-list', // Nom du composant utilisé dans le HTML
   standalone: true, // Composant autonome (sans module Angular)
-  imports: [CommonModule, RouterLink], // Modules utilisés dans le template
+  imports: [CommonModule, RouterLink,ExportExcelComponent], // Modules utilisés dans le template
   templateUrl: './user-list.component.html', // Interface utilisateur
   styleUrl: './user-list.component.scss' // Styles du composant
 })
