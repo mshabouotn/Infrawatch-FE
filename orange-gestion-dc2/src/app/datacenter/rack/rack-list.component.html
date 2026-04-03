@@ -114,20 +114,97 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Nom Rack</th>
-                <th>Data Center</th>
-                <th>Salle</th>
-                <th>Rangée</th>
-                <th>Numéro</th>
-                <th>Service</th>
-                <th>État</th>
-                <th>Dim(L×l×P) </th>
-                <th>Nb U</th>
-                <th>Alimentation</th>
+                <th class="sortable" (click)="onSort('nomRack')">
+                  Nom Rack
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'nomRack') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('dataCenterId')">
+                  Data Center
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'dataCenterId') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('salleId')">
+                  Salle
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'salleId') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('rangeeId')">
+                  Rangée
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'rangeeId') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('numeroRack')">
+                  Numéro
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'numeroRack') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('nomService')">
+                  Service
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'nomService') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('etat')">
+                  État
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'etat') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th>Dim(L×L×P)</th>
+                <th class="sortable" (click)="onSort('nombreU')">
+                  Nb U
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'nombreU') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('alimentation')">
+                  Alimentation
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'alimentation') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
                 <th>PDU AC</th>
                 <th>PDU DC</th>
-                <th>Fournisseur</th>
-                <th>Date Install.</th>
+                <th class="sortable" (click)="onSort('fournisseur')">
+                  Fournisseur
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'fournisseur') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
+                <th class="sortable" (click)="onSort('dateInstallation')">
+                  Date Install.
+                  <span class="sort-icon">
+                    @if (sortColumn() === 'dateInstallation') {
+                      {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                    } @else { ⇅ }
+                  </span>
+                </th>
                 @if(isAdmin() || isRespo()){
                   <th>Actions</th>
                 }

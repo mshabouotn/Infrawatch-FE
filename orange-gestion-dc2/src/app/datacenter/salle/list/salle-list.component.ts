@@ -50,30 +50,62 @@ export class SalleListComponent implements OnInit {
   showDeleteModal = signal(false);
   salleToDelete = signal<Salle | null>(null);
 
+  //tri
+  sortColumn    = signal<string>('');
+sortDirection = signal<'asc' | 'desc'>('asc');
+
+onSort(column: string): void {
+  if (this.sortColumn() === column) {
+    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+  } else {
+    this.sortColumn.set(column);
+    this.sortDirection.set('asc');
+  }
+}
+
   private notificationTimeout: any;
 
   // Filtrage combiné - AFFICHE TOUTES LES SALLES avec filtres optionnels
   filteredSalles = computed(() => {
-    return this.salles().filter(salle => {
-      // Filtre par recherche textuelle (nom de la salle)
-      const matchSearch = !this.searchTerm() ||
-                         (salle.nomSalle || '').toLowerCase().includes(this.searchTerm().toLowerCase());
+  const col = this.sortColumn();
+  const dir = this.sortDirection();
 
-      // Filtre par datacenter (optionnel)
-      const matchDatacenter = this.selectedDatacenter() === 'ALL' ||
-                             salle.dataCenterId?.toString() === this.selectedDatacenter();
-
-      // Filtre par type (optionnel)
-      const matchType = this.selectedType() === 'ALL' ||
-                       salle.typeSalle === this.selectedType();
-
-      // Filtre par état (optionnel)
-      const matchEtat = this.selectedEtat() === 'ALL' ||
-                       salle.etatSalle === this.selectedEtat();
-
-      return matchSearch && matchDatacenter && matchType && matchEtat;
-    });
+  let result = this.salles().filter(salle => {
+    const matchSearch = !this.searchTerm() ||
+                       (salle.nomSalle || '').toLowerCase().includes(this.searchTerm().toLowerCase());
+    const matchDatacenter = this.selectedDatacenter() === 'ALL' ||
+                           salle.dataCenterId?.toString() === this.selectedDatacenter();
+    const matchType = this.selectedType() === 'ALL' || salle.typeSalle === this.selectedType();
+    const matchEtat = this.selectedEtat() === 'ALL' || salle.etatSalle === this.selectedEtat();
+    return matchSearch && matchDatacenter && matchType && matchEtat;
   });
+
+  if (col) {
+    result = [...result].sort((a, b) => {
+      let valA: any;
+      let valB: any;
+
+      switch (col) {
+        case 'nomSalle':                    valA = a.nomSalle                    ?? ''; valB = b.nomSalle                    ?? ''; break;
+        case 'nomDataCenter':               valA = a.nomDataCenter               ?? ''; valB = b.nomDataCenter               ?? ''; break;
+        case 'typeSalle':                   valA = a.typeSalle                   ?? ''; valB = b.typeSalle                   ?? ''; break;
+        case 'nombreRangee':                valA = a.nombreRangee                ?? 0;  valB = b.nombreRangee                ?? 0;  break;
+        case 'dimensionFauxPlafondHauteur': valA = a.dimensionFauxPlafondHauteur ?? 0;  valB = b.dimensionFauxPlafondHauteur ?? 0;  break;
+        case 'dimensionFauxPlancherHauteur':valA = a.dimensionFauxPlancherHauteur?? 0;  valB = b.dimensionFauxPlancherHauteur?? 0;  break;
+        case 'etatSalle':                   valA = a.etatSalle                   ?? ''; valB = b.etatSalle                   ?? ''; break;
+        default: return 0;
+      }
+
+      if (typeof valA === 'string') {
+        const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
+        return dir === 'asc' ? cmp : -cmp;
+      }
+      return dir === 'asc' ? valA - valB : valB - valA;
+    });
+  }
+
+  return result;
+});
 
   ngOnInit(): void {
     this.loadDatacenters();

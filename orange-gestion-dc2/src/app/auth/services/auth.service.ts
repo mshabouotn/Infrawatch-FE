@@ -109,4 +109,10 @@ resetPassword(token: string, password: string) {
     }
   }
 
+
+  getCurrentUserId(): number | null {
+  const user = this.getCurrentUser();
+  return user?.id ?? null;
+}
+
 }

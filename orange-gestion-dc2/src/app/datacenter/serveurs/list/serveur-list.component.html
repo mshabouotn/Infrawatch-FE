@@ -58,8 +58,9 @@
 
           <div class="filter-group">
             <label class="filter-label">Rangée</label>
+            <!-- FIX : activé dès qu'une salle ou un DC est sélectionné -->
             <select [value]="selectedRangeeId()" (change)="onRangeeChange($any($event.target).value)"
-                    [disabled]="selectedSalleId() === 'ALL'">
+                    [disabled]="selectedSalleId() === 'ALL' && selectedDcId() === 'ALL'">
               <option value="ALL">Toutes les rangées</option>
               @for (rangee of filteredRangees(); track rangee.id) {
                 <option [value]="rangee.id">Rangée {{ rangee.nom }}</option>
@@ -69,8 +70,9 @@
 
           <div class="filter-group">
             <label class="filter-label">Rack</label>
+            <!-- FIX : activé dès qu'une salle est sélectionnée (sans attendre une rangée) -->
             <select [value]="selectedRackId()" (change)="onRackChange($any($event.target).value)"
-                    [disabled]="selectedRangeeId() === 'ALL'">
+                    [disabled]="selectedSalleId() === 'ALL' && selectedRangeeId() === 'ALL'">
               <option value="ALL">Tous les racks</option>
               @for (rack of filteredRacks(); track rack.id) {
                 <option [value]="rack.id">{{ rack.nomRack || 'Rack #' + rack.numeroRack }}</option>
@@ -114,30 +116,66 @@
       } @else {
         <div class="table-container">
           <table class="data-table">
-            <thead>
-              <tr>
-                <th>Nom</th>
-                <th>Service</th>
-                <th>Dim. U</th>
-                <th>Alimentation</th>
-                <th>Type alim.</th>
-                <th>Conso (kW)</th>
-                <th>Fournisseur</th>
-                <th>SN fournisseur</th>
-                <th>SN audit</th>
-                <th>Date install.</th>
-                <th>Date power on</th>
-                <th>Date power off</th>
-                <th>U Positions</th>
-                @if(isAdmin() || isRespo()){
-                  <th>Actions</th>
-                }
-              </tr>
-            </thead>
+           <thead>
+  <tr>
+    <th class="sortable" (click)="onSort('nomServeur')">
+      Nom <span class="sort-icon">{{ sortColumn() === 'nomServeur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('typeEquipement')">
+      Type équipement <span class="sort-icon">{{ sortColumn() === 'typeEquipement' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('service')">
+      Service <span class="sort-icon">{{ sortColumn() === 'service' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('dimensionU')">
+      Dim. U <span class="sort-icon">{{ sortColumn() === 'dimensionU' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('alimentation')">
+      Alimentation <span class="sort-icon">{{ sortColumn() === 'alimentation' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('typeAlimentation')">
+      Type alim. <span class="sort-icon">{{ sortColumn() === 'typeAlimentation' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('consommationKW')">
+      Conso (kW) <span class="sort-icon">{{ sortColumn() === 'consommationKW' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('fournisseur')">
+      Fournisseur <span class="sort-icon">{{ sortColumn() === 'fournisseur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('snFournisseur')">
+      SN fournisseur <span class="sort-icon">{{ sortColumn() === 'snFournisseur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('snAudit')">
+      SN audit <span class="sort-icon">{{ sortColumn() === 'snAudit' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('dateInstallation')">
+      Date install. <span class="sort-icon">{{ sortColumn() === 'dateInstallation' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('datePowerOn')">
+      Date power on <span class="sort-icon">{{ sortColumn() === 'datePowerOn' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('datePowerOff')">
+      Date power off <span class="sort-icon">{{ sortColumn() === 'datePowerOff' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th>U Positions</th>
+    @if(isAdmin() || isRespo()){
+      <th>Actions</th>
+    }
+  </tr>
+</thead>
             <tbody>
               @for (serveur of displayedServeurs(); track serveur.id) {
                 <tr>
                   <td class="name-cell"><strong>{{ serveur.nomServeur || '-' }}</strong></td>
+                  <td>
+                    @if (serveur.typeEquipement) {
+                      <span class="badge badge-equip badge-equip--{{ serveur.typeEquipement | lowercase }}">
+                        {{ getTypeEquipementLabel(serveur.typeEquipement) }}
+                      </span>
+                    } @else {
+                      <span class="na">-</span>
+                    }
+                  </td>
 
                   <td>
                     @if (getServiceName(serveur)) {

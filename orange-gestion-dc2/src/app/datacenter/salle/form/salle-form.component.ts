@@ -286,22 +286,29 @@ private getDcIdFromRoute(): number | undefined {
 // 🔹 Gestion du succès
 private handleSubmitSuccess(): void {
   this.submitLoading.set(false);
-  const action = this.isEditMode() ? 'modifiée' : 'créée';
-  this.showSuccessMessage(`Salle "${this.salle().nomSalle}" ${action} avec succès`);
 
-  setTimeout(() => {
-    const dcId = this.salle().dataCenterId;
-    if (dcId) {
-      this.router.navigate(['/salles'], {
-        queryParams: {
-          dcId,
-          dcName: this.datacenters().find(dc => dc.id === dcId)?.nomDC
-        }
-      });
-    } else {
-      this.router.navigate(['/salles']);
-    }
-  }, 1500);
+  if (this.isEditMode()) {
+    this.showSuccessMessage(`Salle "${this.salle().nomSalle}" modifiée avec succès`);
+    setTimeout(() => {
+      const dcId = this.salle().dataCenterId;
+      if (dcId) {
+        this.router.navigate(['/salles'], {
+          queryParams: { dcId, dcName: this.datacenters().find(dc => dc.id === dcId)?.nomDC }
+        });
+      } else {
+        this.router.navigate(['/salles']);
+      }
+    }, 1500);
+  } else {
+    this.showSuccessMessage(`Salle "${this.salle().nomSalle}" créée avec succès`);
+    this.resetFormKeepLocation();
+  }
+}
+
+private resetFormKeepLocation(): void {
+  const dcId = this.salle().dataCenterId;
+
+  this.resetSalleForm(dcId);
 }
 
 // 🔹 Gestion de l'erreur

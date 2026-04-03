@@ -46,6 +46,7 @@ interface ServeurFormState {
   dataCenterId?: number | null; nomDataCenter?: string;
   salleId?: number | null; nomSalle?: string;
   rangeeId?: number | null; nomRangee?: string; nomRack?: string;
+  typeEquipement?: 'RESERVE'|'SERVEUR'|'SWITCH'|'PASSAGE_CABLE'|'FIREWALL'|'ROUTEUR'|'STOCKAGE'|'PDU_ALIMENTATION'|'BRASSAGE'|'FAN';
 }
 
 @Component({
@@ -69,6 +70,18 @@ export class ServeurFormComponent implements OnInit {
 
   readonly alimentationOptions     = [{ value: 'AC', label: 'AC' }, { value: 'DC', label: 'DC' }];
   readonly typeAlimentationOptions = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'DOUBLE', label: 'Double' }];
+  readonly typeEquipementOptions = [
+  { value: 'SERVEUR',           label: 'Serveur' },
+  { value: 'SWITCH',            label: 'Switch' },
+  { value: 'FIREWALL',          label: 'Firewall' },
+  { value: 'ROUTEUR',           label: 'Routeur' },
+  { value: 'STOCKAGE',          label: 'Stockage' },
+  { value: 'PDU_ALIMENTATION',  label: 'PDU / Alimentation' },
+  { value: 'BRASSAGE',          label: 'Brassage' },
+  { value: 'PASSAGE_CABLE',     label: 'Passage câble' },
+  { value: 'FAN',               label: 'Fan / Ventilation' },
+  { value: 'RESERVE',           label: 'Réservé' },
+];
 
   // ── Signals ───────────────────────────────────────────────────────────────
   loading          = signal(false);
@@ -412,10 +425,17 @@ export class ServeurFormComponent implements OnInit {
 
     save$.subscribe({
       next: () => {
-        this.submitLoading.set(false);
-        this.notify(id ? 'Serveur mis à jour' : 'Serveur créé avec succès', 'success');
-        setTimeout(() => this.router.navigate(['/serveurs']), 1500);
-      },
+  this.submitLoading.set(false);
+  if (id) {
+    // Mode édition → retour à la liste
+    this.notify('Serveur mis à jour', 'success');
+    setTimeout(() => this.router.navigate(['/serveurs']), 1500);
+  } else {
+    // Mode création → reset formulaire mais garder la localisation
+    this.notify('Serveur créé avec succès', 'success');
+    this.resetFormKeepLocation();
+  }
+},
       error: err => {
         this.submitLoading.set(false);
         let msg = 'Erreur lors de la sauvegarde';
@@ -456,6 +476,7 @@ export class ServeurFormComponent implements OnInit {
       datePowerOn:      s.datePowerOn      || null,
       datePowerOff:     s.datePowerOff     || null,
       alimentation:     s.alimentation     || 'AC',
+      typeEquipement: s.typeEquipement || 'SERVEUR',
       typeAlimentation: s.typeAlimentation || 'SIMPLE',
       consommationKW:   s.consommationKW   ?? null,
       snFournisseur:    s.snFournisseur     || null,
@@ -495,4 +516,32 @@ export class ServeurFormComponent implements OnInit {
     this.showNotification.set(true);
     setTimeout(() => this.showNotification.set(false), 4000);
   }
+
+  private resetFormKeepLocation(): void {
+  // Garder les IDs de localisation
+  const dcId     = this.selectedDcId();
+  const salleId  = this.selectedSalleId();
+  const rangeeId = this.selectedRangeeId();
+  const rackId   = this.selectedRackId();
+  const rackU    = this.rackUCount();
+
+  // Réinitialiser le formulaire
+  this.serveur.set({});
+  this.installationType.set('INSTALLED');
+  this.selectedServiceId.set(null);
+  this.selectedUStart.set(null);
+  this.availableSlots.set([]);
+
+  // Restaurer la localisation
+  this.selectedDcId.set(dcId);
+  this.selectedSalleId.set(salleId);
+  this.selectedRangeeId.set(rangeeId);
+  this.selectedRackId.set(rackId);
+  this.rackUCount.set(rackU);
+
+  // Recharger les positions du rack (le rack n'a pas changé)
+  if (rackId) {
+    this.loadRackPositions(rackId);
+  }
+}
 }

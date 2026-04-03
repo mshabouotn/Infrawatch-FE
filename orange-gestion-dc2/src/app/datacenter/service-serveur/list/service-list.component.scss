@@ -181,7 +181,7 @@
 }
 
 // ========================
-// ÉTAT VIDE
+// ï¿½TAT VIDE
 // ========================
 .empty-state {
   text-align: center;
@@ -254,7 +254,7 @@
 }
 
 // ========================
-// CELLULES SPÉCIFIQUES
+// CELLULES SPï¿½CIFIQUES
 // ========================
 .color-col {
   width: 60px;
@@ -351,9 +351,14 @@
 // ACTIONS
 // ========================
 .actions-cell {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
+
+  .actions-wrapper {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
 }
 
 .btn-table {

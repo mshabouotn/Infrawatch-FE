@@ -16,6 +16,7 @@ import { DataCenter } from '../../models/datacenter.model';
 import { Salle } from '../../models/salle.model';
 import { ServiceService } from '../../services/service.service';
 import { Service } from '../../models/service.model';
+import { PermissionService } from '../../PermissionService';
 
 @Component({
   selector: 'app-rack-form',
@@ -106,15 +107,7 @@ export class RackFormComponent implements OnInit {
     });
   }
 
-  loadAllSalles(): void {
-    this.salleService.findAll().subscribe({
-      next: (data) => {
-        const sallesServeur = data.filter(s => s.typeSalle === 'SALLE_SERVEUR');
-        this.allSalles.set(sallesServeur);
-        this.filteredSalles.set(sallesServeur);
-      }
-    });
-  }
+
 
   loadAllRangees(): void {
     this.rangeeService.findAll().subscribe({
@@ -350,13 +343,15 @@ export class RackFormComponent implements OnInit {
 
     req.subscribe({
       next: () => {
-        this.submitLoading.set(false);
-        const action = this.isEditMode() ? 'modifié' : 'créé';
-        this.showSuccessMessage(
-          `Rack "${data.nomRack || data.numeroRack}" ${action} avec succès`
-        );
-        setTimeout(() => this.router.navigate(['/racks']), 1500);
-      },
+  this.submitLoading.set(false);
+  if (this.isEditMode()) {
+    this.showSuccessMessage(`Rack "${data.nomRack || data.numeroRack}" modifié avec succès`);
+    setTimeout(() => this.router.navigate(['/racks']), 1500);
+  } else {
+    this.showSuccessMessage(`Rack "${data.nomRack || data.numeroRack}" créé avec succès`);
+    this.resetFormKeepLocation();
+  }
+},
       error: (err) => {
         this.submitLoading.set(false);
         this.showErrorMessage(
@@ -431,4 +426,73 @@ export class RackFormComponent implements OnInit {
     if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
     this.notificationTimeout = setTimeout(() => this.hideNotification(), 5000);
   }
+
+
+  private resetFormKeepLocation(): void {
+  const dcId      = this.selectedDcId();
+  const salleId   = this.selectedSalleId();
+  const rangeeId  = this.rack().rangeeId;
+  const rangee    = this.selectedRangee();
+  const rangees   = this.filteredRangees();
+  const salles    = this.filteredSalles();
+  const max       = this.numeroRackMax();
+
+  // Réinitialiser le formulaire rack
+  this.rack.set({
+    nomRack: '',
+    nombreU: undefined,
+    rangeeId: rangeeId,
+    etat: 'LIBRE'
+  });
+
+  this.numeroRackError.set('');
+  this.numerosRackPris.set([]);
+  this.racksExistants.set([]);
+
+  // Restaurer la localisation
+  this.selectedDcId.set(dcId);
+  this.selectedSalleId.set(salleId);
+  this.selectedRangee.set(rangee);
+  this.numeroRackMax.set(max);
+  this.filteredSalles.set(salles);
+  this.filteredRangees.set(rangees);
+
+  // Recharger les numéros de rack pris dans la rangée
+  if (rangeeId) {
+    this.rackService.findByRangee(rangeeId).subscribe({
+      next: (racks) => {
+        this.racksExistants.set(racks);
+        this.numerosRackPris.set(
+          racks.filter(r => r.numeroRack !== undefined).map(r => r.numeroRack!)
+        );
+      }
+    });
+  }
+}
+
+
+private perm = inject(PermissionService);
+
+// Remplacer loadAllSalles() — UNE seule ligne change :
+loadAllSalles(): void {
+  this.salleService.findAll().subscribe({
+    next: (data) => {
+      const sallesServeur = data.filter(s => s.typeSalle === 'SALLE_SERVEUR');
+      const autorisees = this.perm.filterSalles(sallesServeur); // ← seul changement
+      this.allSalles.set(autorisees);
+      this.filteredSalles.set(autorisees);
+    }
+  });
+}
+
+// Guard en mode édition — à ajouter au début de loadRack() :
+private checkAccess(salleId: number): void {
+  if (this.perm.isAdmin()) return;
+  this.salleService.findById(salleId).subscribe(salle => {
+    if (!this.perm.canManageSalle(salle)) {
+      this.showErrorMessage('Accès refusé : vous n\'êtes pas responsable de cette salle.');
+      setTimeout(() => this.router.navigate(['/racks']), 2000);
+    }
+  });
+}
 }

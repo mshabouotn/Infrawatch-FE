@@ -20,6 +20,7 @@ import { DataCenter } from '../models/datacenter.model';
 import { Salle }      from '../models/salle.model';
 import { Rangee }     from '../models/rangee.model';
 import { ExportExcelComponent } from '../export-excel.component';
+import { PermissionService } from '../PermissionService';
 
 @Component({
   selector: 'app-rack-list',
@@ -61,39 +62,95 @@ export class RackListComponent implements OnInit {
 
   showDeleteModal = signal(false);
   rackToDelete    = signal<Rack | null>(null);
+  sortColumn = signal<string>('');
+sortDirection = signal<'asc' | 'desc'>('asc');
 
   readonly alimentationOptions = ALIMENTATION_RACK_OPTIONS;
   readonly etatOptions = ETAT_RACK_OPTIONS; // NOUVEAU : Options d'état
 
+
+
+  // Ajouter l'injection
+private perm = inject(PermissionService);
+
+// Remplacer isAdmin() et isRespo() par :
+isAdmin  = () => this.perm.isAdmin();
+isRespo  = () => this.perm.isRespo();
+
+// Ajouter pour les boutons par ligne :
+canManageRack(rack: Rack): boolean {
+  return this.perm.canManageInSalle(rack.salleId, this.salles());
+}
+canManageRangee(rangee: Rangee): boolean {
+  return this.perm.canManageInSalle(rangee.salleId, this.salles());
+}
+
   // ── Computed ──────────────────────────────────────────────────────────────
-  displayedRacks = computed(() => {
-    const term     = this.searchTerm().toLowerCase();
-    const dcId     = this.selectedDcId();
-    const salleId  = this.selectedSalleId();
-    const rangeeId = this.selectedRangeeId();
-    const etat     = this.selectedEtat(); // NOUVEAU : Filtre par état
+ displayedRacks = computed(() => {
+  const term     = this.searchTerm().toLowerCase();
+  const dcId     = this.selectedDcId();
+  const salleId  = this.selectedSalleId();
+  const rangeeId = this.selectedRangeeId();
+  const etat     = this.selectedEtat();
+  const col      = this.sortColumn();
+  const dir      = this.sortDirection();
 
-    return this.racks().filter(rack => {
-      // Recherche texte
-      if (term) {
-        const hay = `${rack.nomRack ?? ''} ${rack.numeroRack ?? ''}`.toLowerCase();
-        if (!hay.includes(term)) return false;
-      }
-      // Filtres géographiques
-      if (dcId     !== 'ALL' && String(rack.dataCenterId) !== dcId)  return false;
-      if (salleId  !== 'ALL' && String(rack.salleId)      !== salleId)  return false;
-      if (rangeeId !== 'ALL' && String(rack.rangeeId)     !== rangeeId) return false;
-
-      // NOUVEAU : Filtre par état
-      if (etat !== 'ALL' && rack.etat !== etat) return false;
-
-      return true;
-    });
+  let result = this.racks().filter(rack => {
+    if (term) {
+      const hay = `${rack.nomRack ?? ''} ${rack.numeroRack ?? ''}`.toLowerCase();
+      if (!hay.includes(term)) return false;
+    }
+    if (dcId     !== 'ALL' && String(rack.dataCenterId) !== dcId)  return false;
+    if (salleId  !== 'ALL' && String(rack.salleId)      !== salleId)  return false;
+    if (rangeeId !== 'ALL' && String(rack.rangeeId)     !== rangeeId) return false;
+    if (etat     !== 'ALL' && rack.etat !== etat) return false;
+    return true;
   });
+
+  if (col) {
+    result = [...result].sort((a, b) => {
+      let valA: any;
+      let valB: any;
+
+      switch (col) {
+        case 'nomRack':        valA = a.nomRack        ?? ''; valB = b.nomRack        ?? ''; break;
+        case 'dataCenterId':   valA = a.nomDataCenter  ?? ''; valB = b.nomDataCenter  ?? ''; break;
+        case 'salleId':        valA = a.nomSalle        ?? ''; valB = b.nomSalle        ?? ''; break;
+        case 'rangeeId':       valA = a.nomRangee       ?? ''; valB = b.nomRangee       ?? ''; break;
+        case 'numeroRack':     valA = a.numeroRack      ?? 0;  valB = b.numeroRack      ?? 0;  break;
+        case 'nomService':     valA = a.nomService      ?? ''; valB = b.nomService      ?? ''; break;
+        case 'etat':           valA = a.etat            ?? ''; valB = b.etat            ?? ''; break;
+        case 'nombreU':        valA = a.nombreU         ?? 0;  valB = b.nombreU         ?? 0;  break;
+        case 'alimentation':   valA = a.alimentation    ?? ''; valB = b.alimentation    ?? ''; break;
+        case 'fournisseur':    valA = a.fournisseur     ?? ''; valB = b.fournisseur     ?? ''; break;
+        case 'dateInstallation': valA = a.dateInstallation ?? ''; valB = b.dateInstallation ?? ''; break;
+        default: return 0;
+      }
+
+      if (typeof valA === 'string') {
+        const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
+        return dir === 'asc' ? cmp : -cmp;
+      }
+      return dir === 'asc' ? valA - valB : valB - valA;
+    });
+  }
+
+  return result;
+});
 
   ngOnInit(): void {
     this.loadAll();
   }
+
+
+  onSort(column: string): void {
+  if (this.sortColumn() === column) {
+    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+  } else {
+    this.sortColumn.set(column);
+    this.sortDirection.set('asc');
+  }
+}
 
   private loadAll(): void {
     this.loading.set(true);
@@ -193,7 +250,7 @@ export class RackListComponent implements OnInit {
     this.selectedEtat.set(etat);
   }
 
-  isAdmin(): boolean { return this.authService.getRole() === 'ADMIN'; }
+
 
   getAlimentationLabel(val: string): string {
     return this.alimentationOptions.find(a => a.value === val)?.label ?? val;
@@ -275,9 +332,5 @@ getServiceTextColor(couleur?: string | null): string {
     : '#ffffff';
 }
 
- isRespo(): boolean {
-    const role = this.authService.getRole();
-    console.log('Rôle utilisateur:', role); // Pour déboguer
-    return role === 'RESPONSABLE';
-  }
+
 }

@@ -779,3 +779,23 @@
     }
   }
 }
+
+
+
+.sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: #edf2f7;
+    color: #1e293b;
+  }
+}
+
+.sort-icon {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 0.75rem;
+  opacity: 0.5;
+}

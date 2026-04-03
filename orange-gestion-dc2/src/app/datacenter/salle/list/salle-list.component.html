@@ -100,20 +100,34 @@
         <div class="table-container">
           <table class="salles-table">
             <thead>
-              <tr>
-                <th>Image</th>
-                <th>Nom</th>
-                <th>Data Center</th>
-                <th>Type</th>
-                <th>Nb. Rangées</th>
-                <th>Dimensions (L×L×H)</th>
-                <th>Faux plafond</th>
-                <th>Faux plancher</th>
-                <th>État</th>
-                <th>Responsables</th>
-                @if (isAdmin()) { <th>Actions</th> }
-              </tr>
-            </thead>
+  <tr>
+    <th>Image</th>
+    <th class="sortable" (click)="onSort('nomSalle')">
+      Nom <span class="sort-icon">{{ sortColumn() === 'nomSalle' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('nomDataCenter')">
+      Data Center <span class="sort-icon">{{ sortColumn() === 'nomDataCenter' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('typeSalle')">
+      Type <span class="sort-icon">{{ sortColumn() === 'typeSalle' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('nombreRangee')">
+      Nb. Rangées <span class="sort-icon">{{ sortColumn() === 'nombreRangee' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th>Dimensions (L×L×H)</th>
+    <th class="sortable" (click)="onSort('dimensionFauxPlafondHauteur')">
+      Faux plafond <span class="sort-icon">{{ sortColumn() === 'dimensionFauxPlafondHauteur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('dimensionFauxPlancherHauteur')">
+      Faux plancher <span class="sort-icon">{{ sortColumn() === 'dimensionFauxPlancherHauteur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th class="sortable" (click)="onSort('etatSalle')">
+      État <span class="sort-icon">{{ sortColumn() === 'etatSalle' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+    </th>
+    <th>Responsables</th>
+    @if (isAdmin()) { <th>Actions</th> }
+  </tr>
+</thead>
             <tbody>
               @for (salle of filteredSalles(); track salle.id) {
                 <tr>

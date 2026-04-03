@@ -139,12 +139,15 @@
           <th class="sortable" (click)="sortBy('nombreRack')">
             Nb. Racks <span class="sort-icon">{{ getSortIcon('nombreRack') }}</span>
           </th>
-          <th class="sortable" (click)="sortBy('nomSalle')">
-            Salle <span class="sort-icon">{{ getSortIcon('nomSalle') }}</span>
-          </th>
+
           <th class="sortable" (click)="sortBy('nomDataCenter')">
             Data Center <span class="sort-icon">{{ getSortIcon('nomDataCenter') }}</span>
           </th>
+
+          <th class="sortable" (click)="sortBy('nomSalle')">
+            Salle <span class="sort-icon">{{ getSortIcon('nomSalle') }}</span>
+          </th>
+
           @if(isAdmin() || isRespo()){
             <th>Actions</th>
           }
@@ -161,16 +164,17 @@
             <td><span class="count-pill">{{ getRackCount(rangee) }}</span></td>
 
             <td>
+              <span class="tag tag-dc">
+                {{ rangee.nomDataCenter || (datacenters() | getDcNom: rangee.dataCenterId) || '—' }}
+              </span>
+            </td>
+
+            <td>
               <span class="tag tag-salle">
                 {{ rangee.nomSalle || (salles() | getSalleNom: rangee.salleId) || '—' }}
               </span>
             </td>
 
-            <td>
-              <span class="tag tag-dc">
-                {{ rangee.nomDataCenter || (datacenters() | getDcNom: rangee.dataCenterId) || '—' }}
-              </span>
-            </td>
 
            @if(isAdmin() || isRespo()){
               <td>

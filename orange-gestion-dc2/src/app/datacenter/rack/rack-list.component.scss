@@ -105,7 +105,7 @@
 .filters-row-selects {
   display: flex;
   align-items: flex-end;
-  gap: 20px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -860,4 +860,27 @@
   .actions-cell {
     gap: 8px;
   }
+}
+
+.sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: #edf2f7;
+    color: #1e293b;
+  }
+}
+
+.sort-icon {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 0.75rem;
+  opacity: 0.5;
+}
+
+th.sortable:hover .sort-icon,
+th.sortable .sort-icon:not(:empty) {
+  opacity: 1;
 }

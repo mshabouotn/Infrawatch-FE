@@ -11,6 +11,7 @@ export interface ServeurDTO {
   datePowerOff?: string;
   alimentation: 'AC' | 'DC';
   typeAlimentation: 'SIMPLE' | 'DOUBLE';
+  typeEquipement: 'RESERVE'| 'SERVEUR'| 'SWITCH'| 'PASSAGE_CABLE'| 'FIREWALL'| 'ROUTEUR'| 'STOCKAGE'| 'PDU_ALIMENTATION'| 'BRASSAGE'| 'FAN';
   consommationKW?: number;
   snFournisseur?: string;
   snAudit?: string;

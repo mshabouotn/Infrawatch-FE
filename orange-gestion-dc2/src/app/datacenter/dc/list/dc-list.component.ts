@@ -28,6 +28,17 @@ export class DcListComponent implements OnInit {
   selectedEtat = signal('ALL');
   allSalles = signal<Salle[]>([]);
   salles = signal<Salle[]>([]);
+  sortColumn    = signal<string>('');
+sortDirection = signal<'asc' | 'desc'>('asc');
+
+onSort(column: string): void {
+  if (this.sortColumn() === column) {
+    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+  } else {
+    this.sortColumn.set(column);
+    this.sortDirection.set('asc');
+  }
+}
 
   // Modal et notifications
   showDeleteModal = signal(false);
@@ -38,13 +49,43 @@ export class DcListComponent implements OnInit {
   private notificationTimeout: any;
 
   filteredDCs = computed(() => {
-    return this.datacenters().filter(dc => {
-      const matchSearch =
-        (dc.nomDC || '').toLowerCase().includes(this.searchTerm().toLowerCase()) ||
-        (dc.codeSite || '').toLowerCase().includes(this.searchTerm().toLowerCase());
-      return matchSearch;
-    });
+  const col = this.sortColumn();
+  const dir = this.sortDirection();
+
+  let result = this.datacenters().filter(dc => {
+    return (dc.nomDC || '').toLowerCase().includes(this.searchTerm().toLowerCase()) ||
+           (dc.codeSite || '').toLowerCase().includes(this.searchTerm().toLowerCase());
   });
+
+  if (col) {
+    result = [...result].sort((a, b) => {
+      let valA: any;
+      let valB: any;
+
+      switch (col) {
+        case 'nomDC':                      valA = a.nomDC                      ?? ''; valB = b.nomDC                      ?? ''; break;
+        case 'codeSite':                   valA = a.codeSite                   ?? ''; valB = b.codeSite                   ?? ''; break;
+        case 'adressePostale':             valA = a.adressePostale             ?? ''; valB = b.adressePostale             ?? ''; break;
+        case 'capaciteTransformateur':     valA = a.capaciteTransformateur     ?? 0;  valB = b.capaciteTransformateur     ?? 0;  break;
+        case 'capaciteGroupeElectrogene':  valA = a.capaciteGroupeElectrogene  ?? 0;  valB = b.capaciteGroupeElectrogene  ?? 0;  break;
+        case 'capaciteCiternes':           valA = a.capaciteCiternes           ?? 0;  valB = b.capaciteCiternes           ?? 0;  break;
+        case 'nombreSalleServeur':         valA = a.nombreSalleServeur         ?? 0;  valB = b.nombreSalleServeur         ?? 0;  break;
+        case 'dimensionTerrain':           valA = a.dimensionTerrain           ?? 0;  valB = b.dimensionTerrain           ?? 0;  break;
+        case 'dimensionBati':              valA = a.dimensionBati              ?? 0;  valB = b.dimensionBati              ?? 0;  break;
+        case 'dateMiseEnService':          valA = a.dateMiseEnService          ?? ''; valB = b.dateMiseEnService          ?? ''; break;
+        default: return 0;
+      }
+
+      if (typeof valA === 'string') {
+        const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
+        return dir === 'asc' ? cmp : -cmp;
+      }
+      return dir === 'asc' ? valA - valB : valB - valA;
+    });
+  }
+
+  return result;
+});
 
   ngOnInit(): void {
     this.loadDCs();

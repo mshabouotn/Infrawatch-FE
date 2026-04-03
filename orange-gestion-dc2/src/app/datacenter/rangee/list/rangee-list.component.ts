@@ -79,14 +79,11 @@ export class RangeeListComponent implements OnInit, OnDestroy {
     if (dcId    !== 'ALL') result = result.filter(r => String(r.dataCenterId) === dcId);
     if (salleId !== 'ALL') result = result.filter(r => String(r.salleId)      === salleId);
 
-    if (term) {
-      result = result.filter(r =>
-        r.nom?.toLowerCase().includes(term)           ||
-        r.nomSalle?.toLowerCase().includes(term)      ||
-        r.nomDataCenter?.toLowerCase().includes(term) ||
-        r.id?.toString().includes(term)
-      );
-    }
+   if (term) {
+  result = result.filter(r =>
+    r.nom?.toLowerCase().includes(term)
+  );
+}
 
     if (col) {
       result.sort((a, b) => {

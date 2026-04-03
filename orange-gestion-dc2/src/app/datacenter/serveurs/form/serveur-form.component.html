@@ -258,8 +258,8 @@
                            [checked]="installationType() === 'INSTALLED'"
                            (change)="onInstallationTypeChange('INSTALLED')" />
                     <div class="radio-content">
-                      <span class="radio-title">Serveur installé</span>
-                      <span class="radio-desc">Physiquement installé — service requis</span>
+                      <span class="radio-title">Equipement installé</span>
+                      <span class="radio-desc">Physiquement installé — Equipement requis</span>
                     </div>
                   </label>
                   <label class="radio-option" [class.active]="installationType() === 'RESERVED'">
@@ -268,7 +268,7 @@
                            (change)="onInstallationTypeChange('RESERVED')" />
                     <div class="radio-content">
                       <span class="radio-title">Place réservée</span>
-                      <span class="radio-desc">Espace réservé sans équipement</span>
+                      <span class="radio-desc">Espace réservé pour un équipement</span>
                     </div>
                   </label>
                 </div>
@@ -295,16 +295,37 @@
                        placeholder="Ex: SRV-PROD-01" />
               </div>
 
-              <div class="form-group">
+
+                  <div class="form-group">
+                    <label for="type-equip">Type d'équipement <span class="required">*</span></label>
+                    <select id="type-equip"
+                            [ngModel]="serveur().typeEquipement"
+                            (ngModelChange)="updateField('typeEquipement', $event || undefined)">
+                      <option [ngValue]="null">-- Sélectionner un type --</option>
+                      <option *ngFor="let opt of typeEquipementOptions"
+                              [ngValue]="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                  <div class="form-group"></div>
+
+
+
+            </div>
+
+
+
+
+            <div class="form-row">
+
+               <div class="form-group">
                 <label for="fournisseur">Fournisseur</label>
                 <input id="fournisseur" type="text"
                        [value]="serveur().fournisseur ?? ''"
                        (input)="updateField('fournisseur', $any($event.target).value)"
                        placeholder="Ex: Dell, HP, Supermicro" />
               </div>
-            </div>
 
-            <div class="form-row">
+
               <div class="form-group">
                 <label for="service-select" class="required">
                   Service <span *ngIf="installationType() === 'INSTALLED'" class="required">*</span>
@@ -325,12 +346,7 @@
                 </div>
               </div>
 
-              <div class="form-group">
-                <label for="date-install">Date d'installation</label>
-                <input id="date-install" type="date"
-                       [value]="serveur().dateInstallation ?? ''"
-                       (change)="updateField('dateInstallation', $any($event.target).value)" />
-              </div>
+
             </div>
 
             <div class="form-row">
@@ -349,6 +365,14 @@
             </div>
 
             <div class="form-row">
+
+              <div class="form-group">
+                <label for="date-install">Date d'installation</label>
+                <input id="date-install" type="date"
+                       [value]="serveur().dateInstallation ?? ''"
+                       (change)="updateField('dateInstallation', $any($event.target).value)" />
+              </div>
+
               <div class="form-group">
                 <label for="conso">Consommation (kW)</label>
                 <input id="conso" type="number" step="0.01" min="0"

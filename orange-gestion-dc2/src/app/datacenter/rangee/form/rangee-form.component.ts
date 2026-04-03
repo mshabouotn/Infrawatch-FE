@@ -202,15 +202,37 @@ export class RangeeFormComponent implements OnInit {
     });
   }
 
-  private handleSuccess(updatedRangee?: Rangee): void {
+private handleSuccess(updatedRangee?: Rangee): void {
   this.submitLoading.set(false);
-  const action = this.isEditMode() ? 'modifiée' : 'créée';
   const nom = updatedRangee?.nom ?? this.rangee().nom;
-  this.showSuccessMessage(`Rangée "${nom}" ${action} avec succès`);
 
-  setTimeout(() => {
-    window.location.href = window.location.origin + '/rangee';
-  }, 1500);
+  if (this.isEditMode()) {
+    this.showSuccessMessage(`Rangée "${nom}" modifiée avec succès`);
+    setTimeout(() => {
+      window.location.href = window.location.origin + '/rangee';
+    }, 1500);
+  } else {
+    this.showSuccessMessage(`Rangée "${nom}" créée avec succès`);
+    this.resetFormKeepLocation();
+  }
+}
+
+private resetFormKeepLocation(): void {
+  const dcId   = this.selectedDcId();
+  const salleId = this.rangee().salleId;
+  const salles  = this.filteredSalles();
+
+  // Réinitialiser uniquement les champs d'identification
+  this.rangee.set({
+    nom:          '',
+    nombreRack:   undefined,
+    salleId:      salleId,
+    dataCenterId: dcId ?? undefined,
+  });
+
+  // Restaurer la localisation
+  this.selectedDcId.set(dcId);
+  this.filteredSalles.set(salles);
 }
 
   private handleError(err: any): void {
