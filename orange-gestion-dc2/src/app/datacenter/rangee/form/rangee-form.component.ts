@@ -12,6 +12,8 @@ import { SalleService }      from '../../services/salle.service';
 import { Rangee }     from '../../models/rangee.model';
 import { DataCenter } from '../../models/datacenter.model';
 import { Salle }      from '../../models/salle.model';
+import { PermissionService } from '../../PermissionService';
+import { AuthService } from '../../../auth/services/auth.service';
 
 @Component({
   selector: 'app-rangee-form',
@@ -56,6 +58,15 @@ export class RangeeFormComponent implements OnInit {
 
   selectedDcId = signal<number | null>(null);
 
+  private checkAccess(salleId: number): void {
+  if (this.perm.isAdmin()) return;
+  const salle = this.salles().find(s => s.id === salleId);
+  if (!salle || !this.perm.canManageSalle(salle)) {
+    this.showErrorMessage('Accès refusé : vous n\'êtes pas responsable de cette salle.');
+    setTimeout(() => this.router.navigate(['/rangee']), 2000);
+  }
+}
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
 
@@ -70,6 +81,8 @@ export class RangeeFormComponent implements OnInit {
       next: ({ datacenters, salles }) => {
         this.datacenters.set(datacenters);
         this.salles.set(salles);
+        const sallesAutorisees = this.perm.filterSalles(salles);
+        this.salles.set(sallesAutorisees);
 
         if (id) {
           this.rangeeId.set(+id);
@@ -97,6 +110,7 @@ export class RangeeFormComponent implements OnInit {
     this.rangeeService.findById(id).subscribe({
       next: (data) => {
         this.rangee.set(data);
+        if (data.salleId) this.checkAccess(data.salleId);
         const dcId = this.salles().find(s => s.id === data.salleId)?.dataCenterId
                   ?? data.dataCenterId ?? null;
         const resolvedDcId = dcId ? +dcId : null;
@@ -288,4 +302,11 @@ private resetFormKeepLocation(): void {
     if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
     this.notificationTimeout = setTimeout(() => this.hideNotification(), 5000);
   }
+
+  private perm        = inject(PermissionService);
+private authService = inject(AuthService);
+
+
+
+
 }

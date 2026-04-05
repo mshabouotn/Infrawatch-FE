@@ -15,7 +15,7 @@ import { Salle }      from '../../models/salle.model';
 import { GetDcNomPipe, GetSalleNomPipe } from './Resolve nom.pipe';
 import { ExportExcelComponent } from '../../export-excel.component';
 import { AuthService } from '../../../auth/services/auth.service';
-
+import { PermissionService } from '../../PermissionService';
 @Component({
   selector: 'app-rangee-list',
   standalone: true,
@@ -243,15 +243,16 @@ export class RangeeListComponent implements OnInit, OnDestroy {
   return rangee.nombreRack ?? rangee.racks?.length ?? 0;
 }
 
-isAdmin(): boolean {
-    const role = this.authService.getRole();
-    console.log('Rôle utilisateur:', role); // Pour déboguer
-    return role === 'ADMIN';
-  }
 
-  isRespo(): boolean {
-    const role = this.authService.getRole();
-    console.log('Rôle utilisateur:', role); // Pour déboguer
-    return role === 'RESPONSABLE';
-  }
+
+
+  // REMPLACER les 2 méthodes existantes
+private perm = inject(PermissionService);
+isAdmin  = () => this.perm.isAdmin();
+isRespo  = () => this.perm.isRespo();
+
+// AJOUTER
+canManageRangee(rangee: Rangee): boolean {
+  return this.perm.canManageInSalle(rangee.salleId, this.salles());
+}
 }

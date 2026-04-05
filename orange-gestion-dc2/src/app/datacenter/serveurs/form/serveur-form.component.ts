@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { PermissionService } from '../../PermissionService';
 
 import { ServeurService }    from '../../services/serveur.service';
 import { ServiceService }    from '../../services/service.service';
@@ -67,6 +68,7 @@ export class ServeurFormComponent implements OnInit {
   private readonly salleSvc   = inject(SalleService);
   private readonly rangeeSvc  = inject(RangeeService);
   private readonly rackSvc    = inject(RackService);
+  private readonly perm = inject(PermissionService);
 
   readonly alimentationOptions     = [{ value: 'AC', label: 'AC' }, { value: 'DC', label: 'DC' }];
   readonly typeAlimentationOptions = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'DOUBLE', label: 'Double' }];
@@ -248,7 +250,7 @@ export class ServeurFormComponent implements OnInit {
     }).subscribe({
       next: ({ datacenters, salles, rangees, racks, services, serveur }) => {
         this.datacenters.set(datacenters);
-        this.allSalles.set(salles);
+        this.allSalles.set(this.perm.filterSalles(salles));
         this.rangees.set(rangees);
         this.racks.set(racks);
         this.services.set(services);
@@ -258,6 +260,15 @@ export class ServeurFormComponent implements OnInit {
           this.installationType.set(serveur.serviceId ? 'INSTALLED' : 'RESERVED');
           this.selectedDcId.set(serveur.dataCenterId   ?? null);
           this.selectedSalleId.set(serveur.salleId     ?? null);
+          // Vérification accès en mode édition
+if (serveur.salleId && !this.perm.isAdmin()) {
+  const salle = this.allSalles().find(s => s.id === serveur.salleId);
+  if (!salle || !this.perm.canManageSalle(salle)) {
+    this.notify('Accès refusé : vous n\'êtes pas responsable de cette salle.', 'error');
+    setTimeout(() => this.router.navigate(['/serveurs']), 2000);
+    return;
+  }
+}
           this.selectedRangeeId.set(serveur.rangeeId   ?? null);
           this.selectedRackId.set(serveur.rackId       ?? null);
           this.selectedServiceId.set(serveur.serviceId ?? null);

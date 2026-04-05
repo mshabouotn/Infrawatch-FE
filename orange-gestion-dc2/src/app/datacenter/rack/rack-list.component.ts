@@ -81,9 +81,7 @@ isRespo  = () => this.perm.isRespo();
 canManageRack(rack: Rack): boolean {
   return this.perm.canManageInSalle(rack.salleId, this.salles());
 }
-canManageRangee(rangee: Rangee): boolean {
-  return this.perm.canManageInSalle(rangee.salleId, this.salles());
-}
+
 
   // ── Computed ──────────────────────────────────────────────────────────────
  displayedRacks = computed(() => {
@@ -162,6 +160,7 @@ canManageRangee(rangee: Rangee): boolean {
       rangees:     this.rangeeService.findAll().pipe(catchError(err => { console.error('rangees:', err); return of([] as Rangee[]); })),
     }).subscribe({
       next: ({ racks, datacenters, salles, rangees }) => {
+
         this.racks.set(racks);
         this.datacenters.set(datacenters);
         this.salles.set(salles);

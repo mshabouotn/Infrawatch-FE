@@ -35,6 +35,31 @@ export class RackFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private location = inject(Location);
   private serviceService = inject(ServiceService);
+  private perm = inject(PermissionService);
+
+// Remplacer loadAllSalles() — UNE seule ligne change :
+loadAllSalles(): void {
+  this.salleService.findAll().subscribe({
+    next: (data) => {
+      const sallesServeur = data.filter(s => s.typeSalle === 'SALLE_SERVEUR');
+      const autorisees = this.perm.filterSalles(sallesServeur); // ← seul changement
+      this.allSalles.set(autorisees);
+      this.filteredSalles.set(autorisees);
+    }
+  });
+}
+
+// Guard en mode édition — à ajouter au début de loadRack() :
+private checkAccess(salleId: number): void {
+  if (this.perm.isAdmin()) return;
+  this.salleService.findById(salleId).subscribe(salle => {
+    if (!this.perm.canManageSalle(salle)) {
+      this.showErrorMessage('Accès refusé : vous n\'êtes pas responsable de cette salle.');
+      setTimeout(() => this.router.navigate(['/racks']), 2000);
+    }
+  });
+}
+
 
   isEditMode = signal(false);
   rackId = signal<number | null>(null);
@@ -119,6 +144,7 @@ export class RackFormComponent implements OnInit {
     this.loading.set(true);
     this.rackService.findById(id).subscribe({
       next: (data) => {
+        if (data.salleId) this.checkAccess(data.salleId);
         this.rack.set(data);
 
         if (data.dataCenterId) {
@@ -471,28 +497,5 @@ export class RackFormComponent implements OnInit {
 }
 
 
-private perm = inject(PermissionService);
 
-// Remplacer loadAllSalles() — UNE seule ligne change :
-loadAllSalles(): void {
-  this.salleService.findAll().subscribe({
-    next: (data) => {
-      const sallesServeur = data.filter(s => s.typeSalle === 'SALLE_SERVEUR');
-      const autorisees = this.perm.filterSalles(sallesServeur); // ← seul changement
-      this.allSalles.set(autorisees);
-      this.filteredSalles.set(autorisees);
-    }
-  });
-}
-
-// Guard en mode édition — à ajouter au début de loadRack() :
-private checkAccess(salleId: number): void {
-  if (this.perm.isAdmin()) return;
-  this.salleService.findById(salleId).subscribe(salle => {
-    if (!this.perm.canManageSalle(salle)) {
-      this.showErrorMessage('Accès refusé : vous n\'êtes pas responsable de cette salle.');
-      setTimeout(() => this.router.navigate(['/racks']), 2000);
-    }
-  });
-}
 }

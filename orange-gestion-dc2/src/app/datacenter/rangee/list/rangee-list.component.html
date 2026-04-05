@@ -176,15 +176,21 @@
             </td>
 
 
-           @if(isAdmin() || isRespo()){
-              <td>
-                <div class="actions">
-                  <a class="btn btn-sm btn-edit" [routerLink]="['/rangees/edit', rangee.id]" title="Modifier">✏️</a>
-                  <button class="btn btn-sm btn-delete" (click)="deleteRangee(rangee.id!)" title="Supprimer">🗑️</button>
-                </div>
-              </td>
-            }
-
+          <td style="text-align: center; vertical-align: middle;">
+  @if(canManageRangee(rangee)){
+    <div class="actions">
+      <a class="btn btn-sm btn-edit" [routerLink]="['/rangees/edit', rangee.id]">✏️</a>
+      <button class="btn btn-sm btn-delete" (click)="deleteRangee(rangee.id!)">🗑️</button>
+    </div>
+  } @else if(isRespo()){
+    <span class="non-autorise-badge">
+      <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"/>
+      </svg>
+      Non autorisé
+    </span>
+  }
+</td>
           </tr>
 
         </ng-container>

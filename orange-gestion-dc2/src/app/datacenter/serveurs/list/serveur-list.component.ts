@@ -18,6 +18,7 @@ import { DataCenter } from '../../models/datacenter.model';
 import { Rangee }     from '../../models/rangee.model';
 import { ExportExcelComponent } from '../../export-excel.component';
 import { AuthService } from '../../../auth/services/auth.service';
+import { PermissionService } from '../../PermissionService';
 
 @Component({
   selector: 'app-serveurs-list',
@@ -48,6 +49,7 @@ export class ServeurListComponent implements OnInit {
   selectedRackId    = signal<string>('ALL');
   selectedServiceId = signal<string>('ALL');
   private authService = inject(AuthService);
+  private readonly perm = inject(PermissionService);
 
   // ── Notifications ─────────────────────────────────────────────────────────
   showNotification    = signal(false);
@@ -329,13 +331,7 @@ onSort(column: string): void {
     setTimeout(() => this.showNotification.set(false), 4000);
   }
 
-  isAdmin(): boolean {
-    return this.authService.getRole() === 'ADMIN';
-  }
 
-  isRespo(): boolean {
-    return this.authService.getRole() === 'RESPONSABLE';
-  }
 
   getTypeEquipementLabel(type: string): string {
   const labels: Record<string, string> = {
@@ -351,5 +347,16 @@ onSort(column: string): void {
     RESERVE:          'Réservé',
   };
   return labels[type] ?? type;
+}
+
+
+
+isAdmin  = () => this.perm.isAdmin();
+isRespo  = () => this.perm.isRespo();
+
+canManageServeur(serveur: ServeurDTO): boolean {
+  const rackId = this.getRackIdForServeur(serveur);
+  const rack   = rackId ? this.rackMap().get(rackId) : null;
+  return this.perm.canManageInSalle(rack?.salleId, this.salles());
 }
 }
