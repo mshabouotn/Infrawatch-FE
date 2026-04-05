@@ -16,6 +16,7 @@ import { ServiceFormComponent } from './datacenter/service-serveur/form/service-
 import { SalleViewComponent } from './datacenter/salle-view/salle-view.component';
 import { RangeeListComponent } from './datacenter/rangee/list/rangee-list.component';
 import { RangeeFormComponent } from './datacenter/rangee/form/rangee-form.component';
+import { authGuard } from './auth/services/auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -29,6 +30,7 @@ export const routes: Routes = [
   {
     path: '',
     component: LayoutComponent,
+     canActivate: [authGuard],
     children: [
       { path: 'users', component: UserListComponent, canActivate: [adminGuard] },
       { path: 'users/new', component: UserFormComponent, canActivate: [adminGuard] },

@@ -68,22 +68,22 @@ export class ServeurFormComponent implements OnInit {
   private readonly salleSvc   = inject(SalleService);
   private readonly rangeeSvc  = inject(RangeeService);
   private readonly rackSvc    = inject(RackService);
-  private readonly perm = inject(PermissionService);
+  private readonly perm       = inject(PermissionService);
 
   readonly alimentationOptions     = [{ value: 'AC', label: 'AC' }, { value: 'DC', label: 'DC' }];
   readonly typeAlimentationOptions = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'DOUBLE', label: 'Double' }];
-  readonly typeEquipementOptions = [
-  { value: 'SERVEUR',           label: 'Serveur' },
-  { value: 'SWITCH',            label: 'Switch' },
-  { value: 'FIREWALL',          label: 'Firewall' },
-  { value: 'ROUTEUR',           label: 'Routeur' },
-  { value: 'STOCKAGE',          label: 'Stockage' },
-  { value: 'PDU_ALIMENTATION',  label: 'PDU / Alimentation' },
-  { value: 'BRASSAGE',          label: 'Brassage' },
-  { value: 'PASSAGE_CABLE',     label: 'Passage câble' },
-  { value: 'FAN',               label: 'Fan / Ventilation' },
-  { value: 'RESERVE',           label: 'Réservé' },
-];
+  readonly typeEquipementOptions   = [
+    { value: 'SERVEUR',          label: 'Serveur' },
+    { value: 'SWITCH',           label: 'Switch' },
+    { value: 'FIREWALL',         label: 'Firewall' },
+    { value: 'ROUTEUR',          label: 'Routeur' },
+    { value: 'STOCKAGE',         label: 'Stockage' },
+    { value: 'PDU_ALIMENTATION', label: 'PDU / Alimentation' },
+    { value: 'BRASSAGE',         label: 'Brassage' },
+    { value: 'PASSAGE_CABLE',    label: 'Passage câble' },
+    { value: 'FAN',              label: 'Fan / Ventilation' },
+    { value: 'RESERVE',          label: 'Réservé' },
+  ];
 
   // ── Signals ───────────────────────────────────────────────────────────────
   loading          = signal(false);
@@ -101,7 +101,7 @@ export class ServeurFormComponent implements OnInit {
   racks            = signal<Rack[]>([]);
   services         = signal<Service[]>([]);
 
-  // ── Selections comme signals ──────────────────────────────────────────────
+  // ── Selections ────────────────────────────────────────────────────────────
   selectedDcId      = signal<number | null>(null);
   selectedSalleId   = signal<number | null>(null);
   selectedRangeeId  = signal<number | null>(null);
@@ -109,40 +109,36 @@ export class ServeurFormComponent implements OnInit {
   selectedServiceId = signal<number | null>(null);
   selectedUStart    = signal<number | null>(null);
 
-  rackUPositions = signal<UPositionDTO[]>([]);
-  rackUCount     = signal<number>(42);
-  availableSlots = signal<ConsecSlot[]>([]);
+  rackUPositions      = signal<UPositionDTO[]>([]);
+  rackUCount          = signal<number>(42);
+  availableSlots      = signal<ConsecSlot[]>([]);
   showNotification    = signal(false);
   notificationMessage = signal('');
   notificationType    = signal<'success' | 'error'>('success');
 
   // ── Computed ──────────────────────────────────────────────────────────────
   filteredSalles = computed(() => {
-    const base  = this.allSalles().filter(s => s.typeSalle === 'SALLE_SERVEUR');
-    const dcId  = this.selectedDcId();
+    const base = this.allSalles().filter(s => s.typeSalle === 'SALLE_SERVEUR');
+    const dcId = this.selectedDcId();
     return dcId ? base.filter(s => s.dataCenterId === dcId) : base;
   });
 
   filteredRangees = computed(() => {
     const salleId = this.selectedSalleId();
-    return salleId
-      ? this.rangees().filter(r => r.salleId === salleId)
-      : this.rangees();
+    return salleId ? this.rangees().filter(r => r.salleId === salleId) : this.rangees();
   });
 
   filteredRacks = computed(() => {
     const rangeeId = this.selectedRangeeId();
-    return rangeeId
-      ? this.racks().filter(r => r.rangeeId === rangeeId)
-      : this.racks();
+    return rangeeId ? this.racks().filter(r => r.rangeeId === rangeeId) : this.racks();
   });
 
   rackSlots = computed<RackSlot[]>(() => {
-    const total          = this.rackUCount();
-    const start          = this.selectedUStart();
-    const dim            = this.serveur().dimensionU ?? 0;
-    const positions      = this.rackUPositions();
-    const isEditMode     = this.isEditMode();
+    const total           = this.rackUCount();
+    const start           = this.selectedUStart();
+    const dim             = this.serveur().dimensionU ?? 0;
+    const positions       = this.rackUPositions();
+    const isEditMode      = this.isEditMode();
     const currentServerId = this.serveurId();
 
     const posMap = new Map<number, UPositionDTO>();
@@ -257,21 +253,28 @@ export class ServeurFormComponent implements OnInit {
 
         if (serveur) {
           this.serveur.set({ ...serveur });
-          this.installationType.set(serveur.serviceId ? 'INSTALLED' : 'RESERVED');
-          this.selectedDcId.set(serveur.dataCenterId   ?? null);
-          this.selectedSalleId.set(serveur.salleId     ?? null);
+
+          // ✅ FIX : détecter le type d'occupation via l'état réel des positions U
+          const isReserved = serveur.uPositions?.some(p => p.etat === 'RESERVE') ?? false;
+          this.installationType.set(isReserved ? 'RESERVED' : 'INSTALLED');
+
+          this.selectedDcId.set(serveur.dataCenterId ?? null);
+          this.selectedSalleId.set(serveur.salleId   ?? null);
+
           // Vérification accès en mode édition
-if (serveur.salleId && !this.perm.isAdmin()) {
-  const salle = this.allSalles().find(s => s.id === serveur.salleId);
-  if (!salle || !this.perm.canManageSalle(salle)) {
-    this.notify('Accès refusé : vous n\'êtes pas responsable de cette salle.', 'error');
-    setTimeout(() => this.router.navigate(['/serveurs']), 2000);
-    return;
-  }
-}
-          this.selectedRangeeId.set(serveur.rangeeId   ?? null);
-          this.selectedRackId.set(serveur.rackId       ?? null);
+          if (serveur.salleId && !this.perm.isAdmin()) {
+            const salle = this.allSalles().find(s => s.id === serveur.salleId);
+            if (!salle || !this.perm.canManageSalle(salle)) {
+              this.notify('Accès refusé : vous n\'êtes pas responsable de cette salle.', 'error');
+              setTimeout(() => this.router.navigate(['/serveurs']), 2000);
+              return;
+            }
+          }
+
+          this.selectedRangeeId.set(serveur.rangeeId  ?? null);
+          this.selectedRackId.set(serveur.rackId      ?? null);
           this.selectedServiceId.set(serveur.serviceId ?? null);
+
           if (serveur.rackId) {
             const rack = racks.find(r => r.id === serveur.rackId);
             if (rack) this.rackUCount.set(rack.nombreU ?? 42);
@@ -334,10 +337,6 @@ if (serveur.salleId && !this.perm.isAdmin()) {
 
   onInstallationTypeChange(type: InstallationType): void {
     this.installationType.set(type);
-    if (type === 'RESERVED') {
-      this.selectedServiceId.set(null);
-      this.serveur.update(s => ({ ...s, serviceId: undefined }));
-    }
   }
 
   // ── Private helpers ───────────────────────────────────────────────────────
@@ -403,13 +402,14 @@ if (serveur.salleId && !this.perm.isAdmin()) {
     this.serveur.update(s => ({ ...s, [field]: value }));
   }
 
+  // ✅ Service obligatoire dans tous les cas
   isFormValid(): boolean {
     const s = this.serveur();
-    if (!s.nomServeur?.trim()) return false;
+    if (!s.nomServeur?.trim())        return false;
     if (!s.dimensionU || s.dimensionU < 1) return false;
-    if (!this.selectedRackId()) return false;
-    if (!this.selectedUStart()) return false;
-    if (this.installationType() === 'INSTALLED' && !this.selectedServiceId()) return false;
+    if (!this.selectedRackId())       return false;
+    if (!this.selectedUStart())       return false;
+    if (!this.selectedServiceId())    return false;
     return true;
   }
 
@@ -436,17 +436,15 @@ if (serveur.salleId && !this.perm.isAdmin()) {
 
     save$.subscribe({
       next: () => {
-  this.submitLoading.set(false);
-  if (id) {
-    // Mode édition → retour à la liste
-    this.notify('Serveur mis à jour', 'success');
-    setTimeout(() => this.router.navigate(['/serveurs']), 1500);
-  } else {
-    // Mode création → reset formulaire mais garder la localisation
-    this.notify('Serveur créé avec succès', 'success');
-    this.resetFormKeepLocation();
-  }
-},
+        this.submitLoading.set(false);
+        if (id) {
+          this.notify('Serveur mis à jour', 'success');
+          setTimeout(() => this.router.navigate(['/serveurs']), 1500);
+        } else {
+          this.notify('Serveur créé avec succès', 'success');
+          this.resetFormKeepLocation();
+        }
+      },
       error: err => {
         this.submitLoading.set(false);
         let msg = 'Erreur lors de la sauvegarde';
@@ -487,7 +485,7 @@ if (serveur.salleId && !this.perm.isAdmin()) {
       datePowerOn:      s.datePowerOn      || null,
       datePowerOff:     s.datePowerOff     || null,
       alimentation:     s.alimentation     || 'AC',
-      typeEquipement: s.typeEquipement || 'SERVEUR',
+      typeEquipement:   s.typeEquipement   || 'SERVEUR',
       typeAlimentation: s.typeAlimentation || 'SIMPLE',
       consommationKW:   s.consommationKW   ?? null,
       snFournisseur:    s.snFournisseur     || null,
@@ -498,8 +496,8 @@ if (serveur.salleId && !this.perm.isAdmin()) {
     return Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined));
   }
 
-  confirmDelete(): void      { this.showDeleteModal.set(true); }
-  cancelDelete(): void       { this.showDeleteModal.set(false); }
+  confirmDelete(): void { this.showDeleteModal.set(true); }
+  cancelDelete(): void  { this.showDeleteModal.set(false); }
 
   confirmDeleteAction(): void {
     const id = this.serveurId();
@@ -529,30 +527,26 @@ if (serveur.salleId && !this.perm.isAdmin()) {
   }
 
   private resetFormKeepLocation(): void {
-  // Garder les IDs de localisation
-  const dcId     = this.selectedDcId();
-  const salleId  = this.selectedSalleId();
-  const rangeeId = this.selectedRangeeId();
-  const rackId   = this.selectedRackId();
-  const rackU    = this.rackUCount();
+    const dcId     = this.selectedDcId();
+    const salleId  = this.selectedSalleId();
+    const rangeeId = this.selectedRangeeId();
+    const rackId   = this.selectedRackId();
+    const rackU    = this.rackUCount();
 
-  // Réinitialiser le formulaire
-  this.serveur.set({});
-  this.installationType.set('INSTALLED');
-  this.selectedServiceId.set(null);
-  this.selectedUStart.set(null);
-  this.availableSlots.set([]);
+    this.serveur.set({});
+    this.installationType.set('INSTALLED');
+    this.selectedServiceId.set(null);
+    this.selectedUStart.set(null);
+    this.availableSlots.set([]);
 
-  // Restaurer la localisation
-  this.selectedDcId.set(dcId);
-  this.selectedSalleId.set(salleId);
-  this.selectedRangeeId.set(rangeeId);
-  this.selectedRackId.set(rackId);
-  this.rackUCount.set(rackU);
+    this.selectedDcId.set(dcId);
+    this.selectedSalleId.set(salleId);
+    this.selectedRangeeId.set(rangeeId);
+    this.selectedRackId.set(rackId);
+    this.rackUCount.set(rackU);
 
-  // Recharger les positions du rack (le rack n'a pas changé)
-  if (rackId) {
-    this.loadRackPositions(rackId);
+    if (rackId) {
+      this.loadRackPositions(rackId);
+    }
   }
-}
 }

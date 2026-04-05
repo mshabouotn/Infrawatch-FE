@@ -221,14 +221,14 @@
                   </select>
                 </ng-container>
 
-                <div *ngIf="!selectedRackId()" class="info-message" >
+                <div *ngIf="!selectedRackId()" class="info-message">
                   <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"/>
                   </svg>
                   <span>Sélectionnez un rack</span>
                 </div>
 
-                <div *ngIf="selectedRackId() && !serveur().dimensionU" class="info-message" >
+                <div *ngIf="selectedRackId() && !serveur().dimensionU" class="info-message">
                   <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"/>
                   </svg>
@@ -295,29 +295,21 @@
                        placeholder="Ex: SRV-PROD-01" />
               </div>
 
+              <div class="form-group">
+                <label for="type-equip">Type d'équipement <span class="required">*</span></label>
+                <select id="type-equip"
+                        [ngModel]="serveur().typeEquipement ?? null"
+                        (ngModelChange)="updateField('typeEquipement', $event || undefined)">
+                  <option [ngValue]="null">-- Sélectionner un type --</option>
+                  <option *ngFor="let opt of typeEquipementOptions" [ngValue]="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
 
-                  <div class="form-group">
-                    <label for="type-equip">Type d'équipement <span class="required">*</span></label>
-                    <select id="type-equip"
-                            [ngModel]="serveur().typeEquipement"
-                            (ngModelChange)="updateField('typeEquipement', $event || undefined)">
-                      <option [ngValue]="null">-- Sélectionner un type --</option>
-                      <option *ngFor="let opt of typeEquipementOptions"
-                              [ngValue]="opt.value">{{ opt.label }}</option>
-                    </select>
-                  </div>
-                  <div class="form-group"></div>
-
-
-
+              <div class="form-group"></div>
             </div>
 
-
-
-
             <div class="form-row">
-
-               <div class="form-group">
+              <div class="form-group">
                 <label for="fournisseur">Fournisseur</label>
                 <input id="fournisseur" type="text"
                        [value]="serveur().fournisseur ?? ''"
@@ -325,18 +317,15 @@
                        placeholder="Ex: Dell, HP, Supermicro" />
               </div>
 
-
+              <!-- ✅ Service toujours obligatoire -->
               <div class="form-group">
-                <label for="service-select" class="required">
-                  Service <span *ngIf="installationType() === 'INSTALLED'" class="required">*</span>
-                </label>
+                <label for="service-select">Service <span class="required">*</span></label>
                 <select id="service-select"
                         [ngModel]="selectedServiceId()"
                         (ngModelChange)="selectedServiceId.set($event); onServiceChange()">
                   <option [ngValue]="null">-- Sélectionner un service --</option>
                   <option *ngFor="let svc of services()" [ngValue]="svc.id">{{ svc.nomService }}</option>
                 </select>
-                <span *ngIf="installationType() === 'RESERVED'" class="hint-text">Non requis pour une réservation</span>
                 <div *ngIf="getSelectedService() as svc" class="service-chip-container">
                   <span class="service-chip"
                         [style.background]="svc.couleur || '#e2e8f0'"
@@ -345,34 +334,32 @@
                   </span>
                 </div>
               </div>
-
-
             </div>
 
+            <!-- Ligne 1 : Date installation + Date power on -->
             <div class="form-row">
-              <div class="form-group">
-                <label for="date-on">Date power on</label>
-                <input id="date-on" type="date"
-                       [value]="serveur().datePowerOn ?? ''"
-                       (change)="updateField('datePowerOn', $any($event.target).value)" />
-              </div>
-              <div class="form-group">
-                <label for="date-off">Date power off</label>
-                <input id="date-off" type="date"
-                       [value]="serveur().datePowerOff ?? ''"
-                       (change)="updateField('datePowerOff', $any($event.target).value)" />
-              </div>
-            </div>
-
-            <div class="form-row">
-
               <div class="form-group">
                 <label for="date-install">Date d'installation</label>
                 <input id="date-install" type="date"
                        [value]="serveur().dateInstallation ?? ''"
                        (change)="updateField('dateInstallation', $any($event.target).value)" />
               </div>
+              <div class="form-group">
+                <label for="date-on">Date power on</label>
+                <input id="date-on" type="date"
+                       [value]="serveur().datePowerOn ?? ''"
+                       (change)="updateField('datePowerOn', $any($event.target).value)" />
+              </div>
+            </div>
 
+            <!-- Ligne 2 : Date power off + Consommation -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="date-off">Date power off</label>
+                <input id="date-off" type="date"
+                       [value]="serveur().datePowerOff ?? ''"
+                       (change)="updateField('datePowerOff', $any($event.target).value)" />
+              </div>
               <div class="form-group">
                 <label for="conso">Consommation (kW)</label>
                 <input id="conso" type="number" step="0.01" min="0"
@@ -380,7 +367,6 @@
                        (input)="updateField('consommationKW', parseNullableNumber($any($event.target).value))"
                        placeholder="Ex: 1.25" />
               </div>
-              <div class="form-group"></div>
             </div>
           </div>
 
@@ -397,7 +383,7 @@
               <div class="form-group">
                 <label for="alim">Alimentation</label>
                 <select id="alim"
-                        [ngModel]="serveur().alimentation"
+                        [ngModel]="serveur().alimentation ?? null"
                         (ngModelChange)="updateField('alimentation', $event || undefined)">
                   <option [ngValue]="null">-- Sélectionner --</option>
                   <option *ngFor="let opt of alimentationOptions" [ngValue]="opt.value">{{ opt.label }}</option>
@@ -407,7 +393,7 @@
               <div class="form-group">
                 <label for="type-alim">Type alimentation</label>
                 <select id="type-alim"
-                        [ngModel]="serveur().typeAlimentation"
+                        [ngModel]="serveur().typeAlimentation ?? null"
                         (ngModelChange)="updateField('typeAlimentation', $event || undefined)">
                   <option [ngValue]="null">-- Sélectionner --</option>
                   <option *ngFor="let opt of typeAlimentationOptions" [ngValue]="opt.value">{{ opt.label }}</option>
