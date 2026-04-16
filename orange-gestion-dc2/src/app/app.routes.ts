@@ -17,6 +17,7 @@ import { SalleViewComponent } from './datacenter/salle-view/salle-view.component
 import { RangeeListComponent } from './datacenter/rangee/list/rangee-list.component';
 import { RangeeFormComponent } from './datacenter/rangee/form/rangee-form.component';
 import { authGuard } from './auth/services/auth.guard';
+import { ChatShellComponent } from './ai/Chatshell.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -166,7 +167,8 @@ import('./dashboard/dashboard.component')
     path: '',
     redirectTo: 'dashboard',
     pathMatch: 'full'
-  }
+  },
+   { path: 'chat', component: ChatShellComponent }
 
 
     ]

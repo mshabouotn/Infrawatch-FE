@@ -22,6 +22,8 @@ export interface SalleStatsDTO {
   tauxUOccupes: number;
   tauxUReserves: number;
   tauxULibres: number;
+
+  rangees?: RangeeStatsDTO[];
 }
 
 export interface DatacenterStatsDTO {
@@ -68,6 +70,26 @@ export interface DashboardDTO {
   tauxUReserves: number;
   tauxULibres: number;
   datacenters: DatacenterStatsDTO[];
+}
+
+export interface RangeeStatsDTO {
+  id: number;
+  nomRangee: string;
+  totalRacks: number;
+  totalServeurs: number;
+  racksOccupes: number;
+  racksReserves: number;
+  racksLibres: number;
+  tauxRacksOccupes: number;
+  tauxRacksReserves: number;
+  tauxRacksLibres: number;
+  utotal: number;     // ← lowercase
+  uoccupes: number;  // ← lowercase
+  ureserves: number; // ← lowercase
+  ulibres: number;   // ← lowercase
+  tauxUOccupes: number;
+  tauxUReserves: number;
+  tauxULibres: number;
 }
 
 export const ALERT_THRESHOLDS = {

@@ -19,11 +19,12 @@ import { Rangee }     from '../../models/rangee.model';
 import { ExportExcelComponent } from '../../export-excel.component';
 import { AuthService } from '../../../auth/services/auth.service';
 import { PermissionService } from '../../PermissionService';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-serveurs-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, DatePipe, ExportExcelComponent],
+  imports: [CommonModule, RouterModule, DatePipe, ExportExcelComponent, FormsModule],
   templateUrl: './serveur-list.component.html',
   styleUrls: ['./serveur-list.component.scss'],
 })
@@ -63,6 +64,15 @@ export class ServeurListComponent implements OnInit {
   // tri
 sortColumn    = signal<string>('');
 sortDirection = signal<'asc' | 'desc'>('asc');
+// Pagination
+currentPage   = signal(1);
+pageSize      = signal(10);
+pageSizeOptions = [5, 10, 25, 50, 100];
+
+totalPages = computed(() =>
+  Math.ceil(this.filteredServeurs().length / this.pageSize())
+);
+
 
 onSort(column: string): void {
   if (this.sortColumn() === column) {
@@ -138,8 +148,41 @@ onSort(column: string): void {
     return null;
   }
 
+  displayedServeurs = computed(() => {
+  const page = this.currentPage();
+  const size = this.pageSize();
+  const start = (page - 1) * size;
+  return this.filteredServeurs().slice(start, start + size);
+});
+
+pages = computed(() => {
+  const total = this.totalPages();
+  const current = this.currentPage();
+  const pages: (number | '...')[] = [];
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (current > 3) pages.push('...');
+    for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
+    if (current < total - 2) pages.push('...');
+    pages.push(total);
+  }
+  return pages;
+});
+
+onPageSizeChange(size: number): void {
+  this.pageSize.set(size);
+  this.currentPage.set(1);
+}
+
+goToPage(page: number | '...'): void {
+  if (page === '...') return;
+  this.currentPage.set(page);
+}
+
   // ── Serveurs affichés (filtrés) ───────────────────────────────────────────
- displayedServeurs = computed(() => {
+ filteredServeurs  = computed(() => {
   const term     = this.searchTerm().toLowerCase().trim();
   const dcId     = this.selectedDcId();
   const salleId  = this.selectedSalleId();
@@ -252,18 +295,25 @@ onSort(column: string): void {
     this.selectedSalleId.set('ALL');
     this.selectedRangeeId.set('ALL');
     this.selectedRackId.set('ALL');
+    this.currentPage.set(1);
   }
   onSalleChange(val: string): void {
     this.selectedSalleId.set(val);
     this.selectedRangeeId.set('ALL');
     this.selectedRackId.set('ALL');
+    this.currentPage.set(1);
   }
   onRangeeChange(val: string): void {
     this.selectedRangeeId.set(val);
     this.selectedRackId.set('ALL');
+    this.currentPage.set(1);
   }
-  onRackChange(val: string):   void { this.selectedRackId.set(val); }
-  onServiceFilterChange(val: string): void { this.selectedServiceId.set(val); }
+  onRackChange(val: string):   void { this.selectedRackId.set(val);
+    this.currentPage.set(1);
+   }
+  onServiceFilterChange(val: string): void { this.selectedServiceId.set(val);
+    this.currentPage.set(1);
+   }
 
   // ── Helpers affichage ─────────────────────────────────────────────────────
   getServiceName(s: ServeurDTO): string | null {

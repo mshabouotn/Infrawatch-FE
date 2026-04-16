@@ -2,35 +2,24 @@
 
 @if(isAdmin() || isRespo()) {
   <div class="fab-container">
-
-    <a class="btn" routerLink="/racks/new">
-      Nouvelle rack
-    </a>
-
-    <a class="btn" routerLink="/rangees/new">
-      Nouvelle Rangée
-    </a>
-
+    <a class="btn" routerLink="/racks/new">Nouvelle rack</a>
+    <a class="btn" routerLink="/rangees/new">Nouvelle Rangée</a>
   </div>
 }
-  <!-- ── LOADING ── -->
+
   <div *ngIf="loading()" class="state-overlay">
     <div class="spinner"></div>
     <p>Chargement de la salle…</p>
   </div>
 
-  <!-- ── ERROR ── -->
   <div *ngIf="error() && !loading()" class="state-overlay error">
     <span class="icon">⚠</span>
     <p>{{ error() }}</p>
   </div>
 
-  <!-- ── CONTENU ── -->
   <ng-container *ngIf="!loading() && !error() && salle()">
 
-    <!-- EN-TÊTE -->
     <header class="salle-header">
-
       <div class="salle-header__left">
         <nav class="breadcrumb">
           <a class="breadcrumb__link" (click)="goToDashboard()">{{ salle()!.nomDataCenter }}</a>
@@ -43,13 +32,10 @@
       </div>
 
       <div class="salle-header__right">
-
-        <!-- Badge état -->
         <span class="badge badge--etat" [attr.data-etat]="salle()!.etatSalle">
           {{ salle()!.etatSalle ?? 'N/A' }}
         </span>
 
-        <!-- Taux d'occupation Racks -->
         <div class="salle-header__occ-wrap">
           <div class="occ-group-label">Racks</div>
           <div class="salle-header__occ">
@@ -73,7 +59,6 @@
           </div>
         </div>
 
-        <!-- Taux d'occupation Unités U -->
         <div class="salle-header__occ-wrap">
           <div class="occ-group-label">Unités U</div>
           <div class="salle-header__occ salle-header__occ--u">
@@ -96,12 +81,9 @@
             </div>
           </div>
         </div>
-
       </div>
-
     </header>
 
-    <!-- LÉGENDE -->
     <div class="legend">
       <span class="legend__title">📋 LÉGENDE</span>
       <span class="legend__item" *ngFor="let opt of etatOptions">
@@ -114,28 +96,30 @@
       </span>
     </div>
 
-    <!-- PLAN DE SALLE -->
     <section class="floor-plan">
+      <div class="fp-bg"> <!-- background global (fond animé + grid + gradients) -->
 
-      <div class="fp-bg">
-        <div class="fp-blob"></div>
-        <div class="fp-blob"></div>
-        <div class="fp-blob"></div>
-        <div class="fp-blob"></div>
-        <div class="fp-ring"></div>
-        <div class="fp-ring"></div>
-        <div class="fp-ring"></div>
-        <div class="fp-dot"></div>
-        <div class="fp-dot fp-dot--cyan"></div>
-        <div class="fp-dot fp-dot--indigo"></div>
-        <div class="fp-dot"></div>
-        <div class="fp-dot fp-dot--cyan"></div>
-        <div class="fp-line"></div>
-        <div class="fp-line"></div>
-        <div class="fp-line"></div>
-      </div>
+  <div class="fp-blob"></div> <!-- blob 1 : cercle flou يتحرك (animation blobMove1) -->
+  <div class="fp-blob"></div> <!-- blob 2 : cercle flou اخر يتحرك بطريقة مختلفة -->
+  <div class="fp-blob"></div> <!-- blob 3 : يعطي depth (تحرك slow) -->
+  <div class="fp-blob"></div> <!-- blob 4 : اخر blob باش يعطي effet dynamique -->
 
-      <!-- AXE Y -->
+  <div class="fp-ring"></div> <!-- ring 1 : cercle يكبر ويختفي (wave effect) -->
+  <div class="fp-ring"></div> <!-- ring 2 : نفس الفكرة اما بلون مختلف -->
+  <div class="fp-ring"></div> <!-- ring 3 : يعطي feeling متاع data/network -->
+
+  <div class="fp-dot"></div> <!-- dot 1 : نقطة صغيرة تتحرك لفوق (floating) -->
+  <div class="fp-dot fp-dot--cyan"></div> <!-- dot 2 : نفس الشي اما بلون cyan -->
+  <div class="fp-dot fp-dot--indigo"></div> <!-- dot 3 : نقطة بلون indigo -->
+  <div class="fp-dot"></div> <!-- dot 4 : floating particle -->
+  <div class="fp-dot fp-dot--cyan"></div> <!-- dot 5 : نقطة اضافية باش يعبي الbackground -->
+
+  <div class="fp-line"></div> <!-- line 1 : ligne تمشي من اليسار لليمين (data flow) -->
+  <div class="fp-line"></div> <!-- line 2 : نفس animation مع delay مختلف -->
+  <div class="fp-line"></div> <!-- line 3 : يعطي effect réseau / streaming -->
+
+</div>
+
       <div class="y-axis">
         <div class="y-axis__spacer"></div>
         <div class="y-axis__numbers">
@@ -145,18 +129,13 @@
         </div>
       </div>
 
-      <!-- COLONNES = RANGÉES -->
       <div class="rangees-container">
         <div
           class="rangee-col"
           *ngFor="let rangee of sortedRangees(); trackBy: trackByRangee"
           [class.rangee-col--expanded]="expandedRangeeId() === rangee.id"
         >
-          <!-- ── HEADER cliquable pour ouvrir les stats ── -->
-          <div
-            class="rangee-col__header"
-            (click)="openRangeeStats(rangee, $event)"
-          >
+          <div class="rangee-col__header" (click)="openRangeeStats(rangee, $event)">
             <span class="rangee-col__name">{{ rangee.nom }}</span>
             <span class="rangee-col__count">{{ rangee.nombreRack }} racks</span>
           </div>
@@ -164,15 +143,13 @@
           <div class="rack-stack">
             <ng-container *ngFor="let slot of slotsForRangee(rangee)">
 
-              <!-- Hors capacité -->
               <div class="rack-slot rack-slot--out" *ngIf="slot === 'OUT'"></div>
 
-              <!-- Slot vide -->
               <div class="rack-slot rack-slot--empty" *ngIf="slot === null">
                 <span class="rack-slot__label">⚡ VIDE</span>
               </div>
 
-              <!-- Rack réel -->
+              <!-- ── Rack réel ── -->
               <div
                 class="rack-slot"
                 *ngIf="slot !== null && slot !== 'OUT'"
@@ -186,10 +163,12 @@
                 (mouseleave)="onRackMouseLeave()"
                 (click)="openUModal(slot, $event)"
               >
+                <!-- ✅ Affiche le nom du rack (pas le service) -->
                 <span class="rack-slot__label">
-                  {{ slot.nomService ?? slot.nomRack ?? ('Rack ' + slot.numeroRack) }}
+                  {{ slot.nomRack ?? ('Rack ' + slot.numeroRack) }}
                 </span>
 
+                <!-- ✅ Bulle tooltip au hover avec nom de service -->
                 <div class="rack-tooltip">
                   <div class="rack-tooltip__header" [attr.data-etat]="slot.etat">
                     <svg *ngIf="slot.etat === 'LIBRE'" width="12" height="12" viewBox="0 0 12 12">
@@ -204,10 +183,19 @@
                     <strong>{{ getEtatLabel(slot.etat) }}</strong>
                   </div>
                   <div class="rack-tooltip__body">
-                    <span *ngIf="slot.nomService"><strong>📦 Service :</strong> {{ slot.nomService }}</span>
-                    <span *ngIf="!slot.nomService"><strong>🔧 Rack :</strong> {{ slot.nomRack ?? slot.numeroRack }}</span>
-                    <span><strong>🔢 N° rack :</strong> {{ slot.numeroRack }}</span>
-                    <span><strong>📌 Rangée :</strong> {{ slot.nomRangee }}</span>
+
+
+
+                    <!-- ✅ Service affiché dans la bulle avec couleur -->
+                    <span *ngIf="slot.nomService">
+                      <strong>📦 Service :</strong>
+                      <span
+                        class="tooltip-service-pill"
+                        [style.background]="slot.couleurService ?? '#f97316'"
+                        [style.color]="luminanceText(slot.couleurService ?? '#f97316')"
+                      >{{ slot.nomService }}</span>
+                    </span>
+                    <span *ngIf="!slot.nomService"><strong>📦 Service :</strong> —</span>
                   </div>
                 </div>
 
@@ -223,14 +211,8 @@
 
   </ng-container>
 
-  <!-- ══════════════════════════════════════════
-       MODAL STATS RANGÉE
-  ══════════════════════════════════════════ -->
-  <div
-    class="rangee-stats-overlay"
-    *ngIf="statsModalRangee()"
-    (click)="closeRangeeStats()"
-  ></div>
+  <!-- MODAL STATS RANGÉE -->
+  <div class="rangee-stats-overlay" *ngIf="statsModalRangee()" (click)="closeRangeeStats()"></div>
 
   <div
     class="rangee-stats-modal"
@@ -238,15 +220,12 @@
     *ngIf="statsModalRangee() as rangee"
     (click)="$event.stopPropagation()"
   >
-    <!-- Particules décoratives -->
     <div class="modal-particles">
       <span class="modal-particle" *ngFor="let p of modalParticles"></span>
     </div>
 
-    <!-- Close -->
     <button class="modal-close" (click)="closeRangeeStats()">✕</button>
 
-    <!-- Titre -->
     <div class="modal-header">
       <div class="modal-header__icon">📊</div>
       <div class="modal-header__text">
@@ -255,7 +234,6 @@
       </div>
     </div>
 
-    <!-- ── SECTION RACKS ── -->
     <div class="modal-section">
       <div class="modal-section__title">
         <span class="modal-section__icon">⬛</span>
@@ -263,7 +241,6 @@
         <span class="modal-section__total">{{ getRangeeRackStats(rangee).total }} total</span>
       </div>
 
-      <!-- Grands chiffres -->
       <div class="modal-big-stats">
         <div class="modal-stat modal-stat--occupe">
           <div class="modal-stat__ring">
@@ -272,9 +249,7 @@
               <circle cx="40" cy="40" r="32" fill="none" stroke="#ef4444" stroke-width="8"
                 stroke-dasharray="201"
                 [attr.stroke-dashoffset]="201 - (201 * getRangeeRackStats(rangee).tauxOccupe / 100)"
-                stroke-linecap="round"
-                transform="rotate(-90 40 40)"
-                class="ring-progress"/>
+                stroke-linecap="round" transform="rotate(-90 40 40)" class="ring-progress"/>
             </svg>
             <span class="modal-stat__pct">{{ getRangeeRackStats(rangee).tauxOccupe }}%</span>
           </div>
@@ -289,9 +264,7 @@
               <circle cx="40" cy="40" r="32" fill="none" stroke="#22c55e" stroke-width="8"
                 stroke-dasharray="201"
                 [attr.stroke-dashoffset]="201 - (201 * getRangeeRackStats(rangee).tauxLibre / 100)"
-                stroke-linecap="round"
-                transform="rotate(-90 40 40)"
-                class="ring-progress"/>
+                stroke-linecap="round" transform="rotate(-90 40 40)" class="ring-progress"/>
             </svg>
             <span class="modal-stat__pct">{{ getRangeeRackStats(rangee).tauxLibre }}%</span>
           </div>
@@ -306,9 +279,7 @@
               <circle cx="40" cy="40" r="32" fill="none" stroke="#f97316" stroke-width="8"
                 stroke-dasharray="201"
                 [attr.stroke-dashoffset]="201 - (201 * getRangeeRackStats(rangee).tauxReserve / 100)"
-                stroke-linecap="round"
-                transform="rotate(-90 40 40)"
-                class="ring-progress"/>
+                stroke-linecap="round" transform="rotate(-90 40 40)" class="ring-progress"/>
             </svg>
             <span class="modal-stat__pct">{{ getRangeeRackStats(rangee).tauxReserve }}%</span>
           </div>
@@ -317,29 +288,23 @@
         </div>
       </div>
 
-      <!-- Barre multi-segment -->
       <div class="modal-bar-wrap">
         <div class="modal-bar">
-          <div class="modal-bar__seg modal-bar__seg--occupe"
-               [style.width.%]="getRangeeRackStats(rangee).tauxOccupe">
+          <div class="modal-bar__seg modal-bar__seg--occupe" [style.width.%]="getRangeeRackStats(rangee).tauxOccupe">
             <span *ngIf="getRangeeRackStats(rangee).tauxOccupe >= 10">{{ getRangeeRackStats(rangee).tauxOccupe }}%</span>
           </div>
-          <div class="modal-bar__seg modal-bar__seg--reserve"
-               [style.width.%]="getRangeeRackStats(rangee).tauxReserve">
+          <div class="modal-bar__seg modal-bar__seg--reserve" [style.width.%]="getRangeeRackStats(rangee).tauxReserve">
             <span *ngIf="getRangeeRackStats(rangee).tauxReserve >= 10">{{ getRangeeRackStats(rangee).tauxReserve }}%</span>
           </div>
-          <div class="modal-bar__seg modal-bar__seg--libre"
-               [style.width.%]="getRangeeRackStats(rangee).tauxLibre">
+          <div class="modal-bar__seg modal-bar__seg--libre" [style.width.%]="getRangeeRackStats(rangee).tauxLibre">
             <span *ngIf="getRangeeRackStats(rangee).tauxLibre >= 10">{{ getRangeeRackStats(rangee).tauxLibre }}%</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Divider -->
     <div class="modal-divider"></div>
 
-    <!-- ── SECTION UNITÉS U ── -->
     <div class="modal-section">
       <div class="modal-section__title">
         <span class="modal-section__icon">📏</span>
@@ -355,9 +320,7 @@
               <circle cx="40" cy="40" r="32" fill="none" stroke="#ef4444" stroke-width="8"
                 stroke-dasharray="201"
                 [attr.stroke-dashoffset]="201 - (201 * getRangeeUStats(rangee).tauxOccupe / 100)"
-                stroke-linecap="round"
-                transform="rotate(-90 40 40)"
-                class="ring-progress"/>
+                stroke-linecap="round" transform="rotate(-90 40 40)" class="ring-progress"/>
             </svg>
             <span class="modal-stat__pct">{{ getRangeeUStats(rangee).tauxOccupe }}%</span>
           </div>
@@ -372,9 +335,7 @@
               <circle cx="40" cy="40" r="32" fill="none" stroke="#22c55e" stroke-width="8"
                 stroke-dasharray="201"
                 [attr.stroke-dashoffset]="201 - (201 * getRangeeUStats(rangee).tauxLibre / 100)"
-                stroke-linecap="round"
-                transform="rotate(-90 40 40)"
-                class="ring-progress"/>
+                stroke-linecap="round" transform="rotate(-90 40 40)" class="ring-progress"/>
             </svg>
             <span class="modal-stat__pct">{{ getRangeeUStats(rangee).tauxLibre }}%</span>
           </div>
@@ -389,9 +350,7 @@
               <circle cx="40" cy="40" r="32" fill="none" stroke="#f97316" stroke-width="8"
                 stroke-dasharray="201"
                 [attr.stroke-dashoffset]="201 - (201 * getRangeeUStats(rangee).tauxReserve / 100)"
-                stroke-linecap="round"
-                transform="rotate(-90 40 40)"
-                class="ring-progress"/>
+                stroke-linecap="round" transform="rotate(-90 40 40)" class="ring-progress"/>
             </svg>
             <span class="modal-stat__pct">{{ getRangeeUStats(rangee).tauxReserve }}%</span>
           </div>
@@ -402,16 +361,13 @@
 
       <div class="modal-bar-wrap">
         <div class="modal-bar">
-          <div class="modal-bar__seg modal-bar__seg--occupe"
-               [style.width.%]="getRangeeUStats(rangee).tauxOccupe">
+          <div class="modal-bar__seg modal-bar__seg--occupe" [style.width.%]="getRangeeUStats(rangee).tauxOccupe">
             <span *ngIf="getRangeeUStats(rangee).tauxOccupe >= 10">{{ getRangeeUStats(rangee).tauxOccupe }}%</span>
           </div>
-          <div class="modal-bar__seg modal-bar__seg--reserve"
-               [style.width.%]="getRangeeUStats(rangee).tauxReserve">
+          <div class="modal-bar__seg modal-bar__seg--reserve" [style.width.%]="getRangeeUStats(rangee).tauxReserve">
             <span *ngIf="getRangeeUStats(rangee).tauxReserve >= 10">{{ getRangeeUStats(rangee).tauxReserve }}%</span>
           </div>
-          <div class="modal-bar__seg modal-bar__seg--libre"
-               [style.width.%]="getRangeeUStats(rangee).tauxLibre">
+          <div class="modal-bar__seg modal-bar__seg--libre" [style.width.%]="getRangeeUStats(rangee).tauxLibre">
             <span *ngIf="getRangeeUStats(rangee).tauxLibre >= 10">{{ getRangeeUStats(rangee).tauxLibre }}%</span>
           </div>
         </div>
@@ -420,11 +376,10 @@
 
   </div>
 
-  <!-- ── PANNEAU LATÉRAL ── -->
+  <!-- PANNEAU LATÉRAL -->
   <aside class="rack-panel" [class.rack-panel--open]="selectedRack()">
     <ng-container *ngIf="selectedRack() as rack">
       <button class="rack-panel__close" (click)="closePanel()">✕</button>
-
       <div class="rack-panel__etat-banner" [attr.data-etat]="rack.etat">
         <span class="rack-panel__etat-icon">
           <svg *ngIf="rack.etat === 'LIBRE'" width="20" height="20" viewBox="0 0 12 12">
@@ -439,80 +394,33 @@
         </span>
         <span class="rack-panel__etat-label"><strong>{{ getEtatLabel(rack.etat) }}</strong></span>
       </div>
-
       <h2 class="rack-panel__title">{{ rack.nomRack ?? 'Rack ' + rack.numeroRack }}</h2>
-
       <div class="rack-panel__info">
-        <div class="info-row">
-          <span class="info-label">🔢 Numéro</span>
-          <strong class="info-value">{{ rack.numeroRack }}</strong>
-        </div>
-        <div class="info-row">
-          <span class="info-label">📌 Rangée</span>
-          <strong class="info-value">{{ rack.nomRangee }}</strong>
-        </div>
-        <div class="info-row">
-          <span class="info-label">🏢 Salle</span>
-          <strong class="info-value">{{ rack.nomSalle }}</strong>
-        </div>
-        <div class="info-row">
-          <span class="info-label">⚡ État</span>
-          <strong class="etat-chip" [attr.data-etat]="rack.etat">{{ getEtatLabel(rack.etat) }}</strong>
-        </div>
-        <div class="info-row" *ngIf="rack.alimentation">
-          <span class="info-label">🔌 Alimentation</span>
-          <strong class="info-value">{{ rack.alimentation }}</strong>
-        </div>
-        <div class="info-row" *ngIf="rack.nombreU">
-          <span class="info-label">📏 Nombre U</span>
-          <strong class="info-value">{{ rack.nombreU }}</strong>
-        </div>
+        <div class="info-row"><span class="info-label">🔢 Numéro</span><strong class="info-value">{{ rack.numeroRack }}</strong></div>
+        <div class="info-row"><span class="info-label">📌 Rangée</span><strong class="info-value">{{ rack.nomRangee }}</strong></div>
+        <div class="info-row"><span class="info-label">🏢 Salle</span><strong class="info-value">{{ rack.nomSalle }}</strong></div>
+        <div class="info-row"><span class="info-label">⚡ État</span><strong class="etat-chip" [attr.data-etat]="rack.etat">{{ getEtatLabel(rack.etat) }}</strong></div>
+        <div class="info-row" *ngIf="rack.alimentation"><span class="info-label">🔌 Alimentation</span><strong class="info-value">{{ rack.alimentation }}</strong></div>
+        <div class="info-row" *ngIf="rack.nombreU"><span class="info-label">📏 Nombre U</span><strong class="info-value">{{ rack.nombreU }}</strong></div>
         <div class="info-row" *ngIf="rack.nomService">
           <span class="info-label">🎯 Service</span>
-          <strong class="service-pill"
-            [style.background]="rack.couleurService ?? '#f97316'"
-            [style.color]="luminanceText(rack.couleurService ?? '#f97316')">
-            {{ rack.nomService }}
-          </strong>
+          <strong class="service-pill" [style.background]="rack.couleurService ?? '#f97316'" [style.color]="luminanceText(rack.couleurService ?? '#f97316')">{{ rack.nomService }}</strong>
         </div>
-        <div class="info-row" *ngIf="rack.fournisseur">
-          <span class="info-label">🏭 Fournisseur</span>
-          <strong class="info-value">{{ rack.fournisseur }}</strong>
-        </div>
-        <div class="info-row" *ngIf="rack.dateInstallation">
-          <span class="info-label">📅 Installation</span>
-          <strong class="info-value">{{ rack.dateInstallation | date:'dd/MM/yyyy' }}</strong>
-        </div>
+        <div class="info-row" *ngIf="rack.fournisseur"><span class="info-label">🏭 Fournisseur</span><strong class="info-value">{{ rack.fournisseur }}</strong></div>
+        <div class="info-row" *ngIf="rack.dateInstallation"><span class="info-label">📅 Installation</span><strong class="info-value">{{ rack.dateInstallation | date:'dd/MM/yyyy' }}</strong></div>
         <div class="info-section" *ngIf="rack.pdu1AC || rack.pdu2AC || rack.pdu1DC || rack.pdu2DC">
           <div class="section-title">⚡ ALIMENTATIONS</div>
-          <div class="info-row" *ngIf="rack.pdu1AC">
-            <span class="info-label">PDU 1 AC</span>
-            <strong class="info-value">{{ rack.pdu1AC }}</strong>
-          </div>
-          <div class="info-row" *ngIf="rack.pdu2AC">
-            <span class="info-label">PDU 2 AC</span>
-            <strong class="info-value">{{ rack.pdu2AC }}</strong>
-          </div>
-          <div class="info-row" *ngIf="rack.pdu1DC">
-            <span class="info-label">PDU 1 DC</span>
-            <strong class="info-value">{{ rack.pdu1DC }}</strong>
-          </div>
-          <div class="info-row" *ngIf="rack.pdu2DC">
-            <span class="info-label">PDU 2 DC</span>
-            <strong class="info-value">{{ rack.pdu2DC }}</strong>
-          </div>
+          <div class="info-row" *ngIf="rack.pdu1AC"><span class="info-label">PDU 1 AC</span><strong class="info-value">{{ rack.pdu1AC }}</strong></div>
+          <div class="info-row" *ngIf="rack.pdu2AC"><span class="info-label">PDU 2 AC</span><strong class="info-value">{{ rack.pdu2AC }}</strong></div>
+          <div class="info-row" *ngIf="rack.pdu1DC"><span class="info-label">PDU 1 DC</span><strong class="info-value">{{ rack.pdu1DC }}</strong></div>
+          <div class="info-row" *ngIf="rack.pdu2DC"><span class="info-label">PDU 2 DC</span><strong class="info-value">{{ rack.pdu2DC }}</strong></div>
         </div>
       </div>
-
     </ng-container>
   </aside>
 
   <div *ngIf="selectedRack()" class="panel-overlay" (click)="closePanel()"></div>
 
-  <!-- ── MODAL UNITÉS U ── -->
-  <app-rack-u-modal
-    [rack]="uModalRack()"
-    (closed)="closeUModal()">
-  </app-rack-u-modal>
+  <app-rack-u-modal [rack]="uModalRack()" (closed)="closeUModal()"></app-rack-u-modal>
 
 </div>

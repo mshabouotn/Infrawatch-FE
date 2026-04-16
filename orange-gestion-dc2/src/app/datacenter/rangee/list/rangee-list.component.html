@@ -176,8 +176,9 @@
             </td>
 
 
-          <td style="text-align: center; vertical-align: middle;">
+
   @if(canManageRangee(rangee)){
+    <td style="text-align: center; vertical-align: middle;">
     <div class="actions">
       <a class="btn btn-sm btn-edit" [routerLink]="['/rangees/edit', rangee.id]">✏️</a>
       <button class="btn btn-sm btn-delete" (click)="deleteRangee(rangee.id!)">🗑️</button>
@@ -189,8 +190,9 @@
       </svg>
       Non autorisé
     </span>
+
   }
-</td>
+
           </tr>
 
         </ng-container>

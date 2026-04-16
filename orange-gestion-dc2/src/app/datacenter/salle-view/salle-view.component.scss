@@ -620,6 +620,17 @@
   box-shadow: var(--shadow-sm);
   font-weight: 700; font-size: 11px; overflow: hidden;
 
+   &--hovered {
+    overflow: visible;     // ← seulement quand hovered, le tooltip doit sortir
+    z-index: 200;
+  }
+
+  // Le shimmer ::before ne doit pas couvrir le tooltip
+  &::before {
+    z-index: 2;
+    pointer-events: none;
+  }
+
   &::before {
     content: ''; position: absolute; top: 0; left: -100%;
     width: 100%; height: 100%;
@@ -630,7 +641,18 @@
 
   &[data-etat="LIBRE"]   { background: linear-gradient(135deg, rgba(34,197,94,.13),  rgba(34,197,94,.06));  color: #16a34a; &:hover { background: linear-gradient(135deg, rgba(34,197,94,.24),  rgba(34,197,94,.13));  box-shadow: 0 0 0 2px rgba(34,197,94,.28),  var(--shadow-md); transform: translateY(-2px) scale(1.02); } }
   &[data-etat="OCCUPE"]  { background: linear-gradient(135deg, rgba(239,68,68,.13),  rgba(239,68,68,.06));  color: #dc2626; &:hover { background: linear-gradient(135deg, rgba(239,68,68,.24),  rgba(239,68,68,.13));  box-shadow: 0 0 0 2px rgba(239,68,68,.28),  var(--shadow-md); transform: translateY(-2px) scale(1.02); } }
-  &[data-etat="RESERVE"] { background: linear-gradient(135deg, rgba(249,115,22,.13), rgba(249,115,22,.06)); color: #ea580c; &:hover { background: linear-gradient(135deg, rgba(249,115,22,.24), rgba(249,115,22,.13)); box-shadow: 0 0 0 2px rgba(249,115,22,.28), var(--shadow-md); transform: translateY(-2px) scale(1.02); } }
+
+ &[data-etat="RESERVE"] {
+  outline: 5px dashed #fa8632;
+  outline-offset: -5px;
+  position: relative;
+
+  &:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 0 0 4px rgba(249,115,22,.6), var(--shadow-md);
+    outline-color: #fb923c;
+  }
+}
 
   &--selected { outline: 3px solid var(--accent-blue); outline-offset: 2px; transform: scale(1.02); box-shadow: var(--shadow-glow); animation: rackPulse 1.5s ease-in-out infinite; }
   &--hovered  { transform: scale(1.03); z-index: 50; box-shadow: var(--shadow-lg); }
@@ -658,13 +680,19 @@
 // TOOLTIP
 // ============================================
 .rack-tooltip {
-  position: absolute; bottom: calc(100% + 10px); left: 50%;
-  transform: translateX(-50%) translateY(8px);
+
   min-width: 220px; background: var(--color-white);
   border-radius: var(--border-radius-lg); overflow: hidden;
-  box-shadow: var(--shadow-xl); opacity: 0; pointer-events: none;
-  transition: all var(--transition-base); z-index: 1000;
+  box-shadow: var(--shadow-xl); opacity: 0;
+  transition: all var(--transition-base);
   border: 1px solid var(--color-gray-200);
+  z-index: 9999;
+  pointer-events: none;
+  // Assure-toi que ces propriétés sont là :
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
 
   &::after {
     content: ''; position: absolute; bottom: -7px; left: 50%;
@@ -689,6 +717,11 @@
     span   { font-size: 12px; color: var(--text-secondary); display: flex; align-items: baseline; gap: 8px; }
     strong { color: var(--text-primary); font-weight: 700; min-width: 70px; }
   }
+}
+
+.rack-slot--hovered .rack-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 // ============================================
@@ -1033,3 +1066,12 @@
   .rack-slot { break-inside: avoid; }
 }
 
+
+.tooltip-service-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 4px;
+}

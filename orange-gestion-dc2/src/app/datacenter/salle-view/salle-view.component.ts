@@ -167,10 +167,11 @@ export class SalleViewComponent implements OnInit, OnDestroy {
   // ── Stats par rangée ──────────────────────────────────────
   getRangeeRackStats(rangee: Rangee) {
     const racks   = rangee.racks ?? [];
-    const total   = rangee.nombreRack ?? racks.length;
+
     const occupe  = racks.filter(r => r.etat === 'OCCUPE').length;
     const reserve = racks.filter(r => r.etat === 'RESERVE').length;
     const libre   = racks.filter(r => r.etat === 'LIBRE').length;
+     const total   = occupe+reserve+libre;
     return {
       total, occupe, reserve, libre,
       tauxOccupe:  total > 0 ? Math.round((occupe  / total) * 100) : 0,
@@ -179,20 +180,26 @@ export class SalleViewComponent implements OnInit, OnDestroy {
     };
   }
 
+
+
   getRangeeUStats(rangee: Rangee) {
-    const racks   = rangee.racks ?? [];
-    const getU    = (r: Rack) => r.nombreU ?? 42;
-    const total   = racks.reduce((sum, r) => sum + getU(r), 0);
-    const occupe  = racks.filter(r => r.etat === 'OCCUPE').reduce((sum, r)  => sum + getU(r), 0);
-    const reserve = racks.filter(r => r.etat === 'RESERVE').reduce((sum, r) => sum + getU(r), 0);
-    const libre   = racks.filter(r => r.etat === 'LIBRE').reduce((sum, r)   => sum + getU(r), 0);
+  const s = this.salleStats();
+  const rangeeStats = s?.rangees?.find(r => r.id === rangee.id);
+
+  if (rangeeStats) {
     return {
-      total, occupe, reserve, libre,
-      tauxOccupe:  total > 0 ? Math.round((occupe  / total) * 100) : 0,
-      tauxLibre:   total > 0 ? Math.round((libre   / total) * 100) : 0,
-      tauxReserve: total > 0 ? Math.round((reserve / total) * 100) : 0,
+      total:       rangeeStats.utotal,
+      occupe:      rangeeStats.uoccupes,
+      reserve:     rangeeStats.ureserves,
+      libre:       rangeeStats.ulibres,
+      tauxOccupe:  rangeeStats.tauxUOccupes,
+      tauxLibre:   rangeeStats.tauxULibres,
+      tauxReserve: rangeeStats.tauxUReserves,
     };
   }
+
+  return { total: 0, occupe: 0, reserve: 0, libre: 0, tauxOccupe: 0, tauxLibre: 0, tauxReserve: 0 };
+}
 
   // ── Slots par rangée ─────────────────────────────────────
   slotsForRangee(rangee: Rangee): (Rack | null | 'OUT')[] {
