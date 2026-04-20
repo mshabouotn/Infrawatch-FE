@@ -64,7 +64,6 @@ import { PlacementRequest } from './Chat.models';
                 <label class="radio-opt" [class.active]="req.alimentation === 'DC'">
                   <input type="radio" [(ngModel)]="req.alimentation" value="DC" /> DC
                 </label>
-
               </div>
             </div>
             <div class="field">
@@ -80,30 +79,80 @@ import { PlacementRequest } from './Chat.models';
             </div>
           </div>
 
-          <!-- Préférences optionnelles -->
+          <!-- Dimensions physiques du rack (optionnelles) -->
           <div class="pref-section">
-  <div class="pref-label">Préférences de localisation (optionnelles)</div>
-  <div class="form-row">
-    <div class="field">
-      <label>Nom Data Center</label>
-      <input type="text" [(ngModel)]="req.nomDCPreference" placeholder="ex: DC-Tunis-1" />
-    </div>
-    <div class="field">
-      <label>Nom Salle</label>
-      <input type="text" [(ngModel)]="req.nomSallePreference" placeholder="ex: Salle-A" />
-    </div>
-  </div>
-  <div class="form-row">
-    <div class="field">
-      <label>Nom Rangée</label>
-      <input type="text" [(ngModel)]="req.nomRangeePreference" placeholder="ex: Rangée-3" />
-    </div>
-    <div class="field">
-      <label>Nom Rack</label>
-      <input type="text" [(ngModel)]="req.nomRackPreference" placeholder="ex: RACK-14" />
-    </div>
-  </div>
-</div>
+            <div class="pref-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+              Dimensions physiques du rack souhaité (optionnelles, en mètres)
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Largeur (m)</label>
+                <input
+                  type="number"
+                  [(ngModel)]="req.largeurRackM"
+                  min="0"
+                  step="0.01"
+                  placeholder="ex: 0.60"
+                />
+              </div>
+              <div class="field">
+                <label>Profondeur (m)</label>
+                <input
+                  type="number"
+                  [(ngModel)]="req.profondeurRackM"
+                  min="0"
+                  step="0.01"
+                  placeholder="ex: 0.80"
+                />
+              </div>
+              <div class="field">
+                <label>Hauteur (m)</label>
+                <input
+                  type="number"
+                  [(ngModel)]="req.hauteurRackM"
+                  min="0"
+                  step="0.01"
+                  placeholder="ex: 1.00"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Préférences de localisation (optionnelles) -->
+          <div class="pref-section">
+            <div class="pref-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              Préférences de localisation (optionnelles)
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Nom Data Center</label>
+                <input type="text" [(ngModel)]="req.nomDCPreference" placeholder="ex: DC-Tunis-1" />
+              </div>
+              <div class="field">
+                <label>Nom Salle</label>
+                <input type="text" [(ngModel)]="req.nomSallePreference" placeholder="ex: Salle-A" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Nom Rangée</label>
+                <input type="text" [(ngModel)]="req.nomRangeePreference" placeholder="ex: Rangée-3" />
+              </div>
+              <div class="field">
+                <label>Nom Rack</label>
+                <input type="text" [(ngModel)]="req.nomRackPreference" placeholder="ex: RACK-14" />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-footer">
@@ -132,6 +181,8 @@ import { PlacementRequest } from './Chat.models';
       border: 1px solid var(--border);
       border-radius: 16px;
       width: 100%; max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
       box-shadow: 0 24px 48px rgba(0,0,0,0.18);
       animation: slideUp 0.2s ease;
     }
@@ -139,6 +190,9 @@ import { PlacementRequest } from './Chat.models';
     .form-header {
       display: flex; align-items: center; gap: 12px;
       padding: 18px 20px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0;
+      background: var(--bg-surface);
+      z-index: 1;
     }
     .form-icon {
       width: 36px; height: 36px; border-radius: 9px;
@@ -164,6 +218,7 @@ import { PlacementRequest } from './Chat.models';
       border-radius: 8px; padding: 8px 12px;
       font-size: 13px; background: var(--bg-card); color: var(--text-primary);
       outline: none; transition: border-color 0.15s;
+      width: 100%; box-sizing: border-box;
     }
     input:focus { border-color: #00a366; }
     .radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -180,11 +235,18 @@ import { PlacementRequest } from './Chat.models';
       border: 1px dashed var(--border);
       border-radius: 10px; padding: 14px;
       background: var(--bg-hover);
+      display: flex; flex-direction: column; gap: 10px;
     }
-    .pref-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+    .pref-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
     .form-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 10px;
       padding: 14px 20px; border-top: 1px solid var(--border);
+      position: sticky; bottom: 0;
+      background: var(--bg-surface);
     }
     .btn-cancel {
       padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px;
@@ -206,17 +268,20 @@ export class PlacementFormComponent {
   @Output() cancelled = new EventEmitter<void>();
 
   req: PlacementRequest = {
-  nomServeur: '',
-  dimensionU: 1,
-  alimentation: 'AC',
-  typeAlimentation: 'SIMPLE',
-  consommationKW: 0.5,
-  nomService: '',
-  nomDCPreference: null,
-  nomSallePreference: null,
-  nomRangeePreference: null,
-  nomRackPreference: null,
-};
+    nomServeur: '',
+    dimensionU: 1,
+    alimentation: 'AC',
+    typeAlimentation: 'SIMPLE',
+    consommationKW: 0.5,
+    nomService: '',
+    nomDCPreference: null,
+    nomSallePreference: null,
+    nomRangeePreference: null,
+    nomRackPreference: null,
+    largeurRackM: null,
+    profondeurRackM: null,
+    hauteurRackM: null,
+  };
 
   isValid(): boolean {
     return !!(this.req.nomServeur?.trim() && this.req.dimensionU > 0 && this.req.consommationKW >= 0);

@@ -20,7 +20,12 @@ export interface PlacementRequest {
   nomDCPreference?: string | null;
   nomSallePreference?: string | null;
   nomRangeePreference?: string | null;
-  nomRackPreference?: string | null;  // ← nouveau
+  nomRackPreference?: string | null;
+
+  // ── Dimensions physiques du rack souhaité (en mètres) ──
+  largeurRackM?: number | null;
+  profondeurRackM?: number | null;
+  hauteurRackM?: number | null;
 }
 
 export interface PlacementResponse {
