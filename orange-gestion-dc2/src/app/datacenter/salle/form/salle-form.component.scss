@@ -311,6 +311,10 @@
   align-items: center;
   gap: 0.8rem;
   margin-bottom: 0.8rem;
+  padding: 0.75rem;
+  background: #fff8f2;
+  border: 1px solid #ffe0c2;
+  border-radius: 10px;
 
   .photo-preview {
     width: 110px;
@@ -318,12 +322,52 @@
     object-fit: cover;
     border-radius: 8px;
     border: 1px solid #e4e7ec;
+    flex-shrink: 0;
   }
+}
+
+.photo-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
 
   .photo-name {
     font-size: 0.82rem;
     color: #475467;
     font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.btn-remove-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.7rem;
+  border: 1px solid #fca5a5;
+  background: #fff5f5;
+  color: #dc2626;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 6px;
+  transition: all 0.2s;
+  width: fit-content;
+
+  &:hover {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
+  }
+
+  svg {
+    flex-shrink: 0;
   }
 }
 
@@ -587,6 +631,16 @@
 
   .content {
     padding: 0.9rem 0.9rem 1.2rem;
+  }
+
+  .photo-preview-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .photo-preview {
+      width: 100%;
+      height: 160px;
+    }
   }
 
   .form-actions {

@@ -6,7 +6,7 @@ export interface ServeurDTO {
   nomServeur: string;
   fournisseur: string;
   dimensionU: number;
-  dateInstallation: string; // Angular reçoit souvent ISO string
+  dateInstallation: string;
   datePowerOn?: string;
   datePowerOff?: string;
   alimentation: 'AC' | 'DC';

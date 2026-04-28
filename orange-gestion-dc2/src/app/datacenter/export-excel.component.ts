@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import * as XLSX from 'xlsx';
+import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
 @Component({
@@ -53,121 +53,207 @@ export class ExportExcelComponent {
 
   @Input() data: any[] = [];
   @Input() fileName: string = 'tableau';
+  @Input() entityType: 'dataCenter' | 'salle' | 'rangee' | 'rack' | 'serveur' | '' = '';
+  @Input() racks: any[] = [];
 
-  // ─── Helpers ────────────────────────────────────────────────────────────────
+  // ─── Ordre des colonnes par entité ───────────────────────────────────────
+
+  private readonly COLUMN_ORDER: Record<string, string[]> = {
+    dataCenter: [
+      'nomDC', 'codeSite', 'local',
+      'capTransfoKW', 'capGEKVA', 'capCCF',
+      'nbSS', 'dimTerrain', 'dimBat', 'dateMS', 'documents'
+    ],
+    salle: [
+      'nomSalle', 'nomDataCenter', 'typeSalle', 'nombreRangee',
+      'dimensionLongueur', 'dimensionLargeur', 'dimensionHauteur',
+      'dimensionFauxPlafondHauteur', 'dimensionFauxPlancherHauteur',
+      'etatSalle', 'responsables',
+    ],
+    rangee: ['nom', 'nomDataCenter', 'nomSalle', 'nombreRack'],
+    rack: [
+      'nomRack', 'nomDataCenter', 'nomSalle', 'nomRangee', 'numeroRack',
+      'nomService', 'etat', 'longueur', 'largeur', 'profondeur', 'nombreU',
+      'alimentation', 'pdu1AC', 'pdu2AC', 'pdu1DC', 'pdu2DC',
+      'fournisseur', 'dateInstallation',
+    ],
+    serveur: [
+      'nomServeur', 'nomDataCenter', 'nomSalle', 'nomRangee', 'nomRack',
+      'numeroRack', 'nomService', 'typeEquipement', 'alimentation',
+      'typeAlimentation', 'dimensionU', 'consommationKW', 'fournisseur',
+      'snFournisseur', 'snAudit', 'dateInstallation', 'datePowerOn',
+      'datePowerOff', 'uPositions',
+    ],
+  };
+
+  // ─── Champs à exclure ────────────────────────────────────────────────────
+
+  private readonly EXCLUDED_KEYS = new Set([
+    'id', 'serviceId', 'serviceIdInput', 'dataCenterId', 'salleId',
+    'rangeeId', 'rangeeIdInput', 'rackId', 'serveurId', 'rangeeIds', 'rackIds',
+    'salle', 'rangee', 'service', 'rack', 'dataCenter',
+    'couleurService', 'planDC', 'responsablesIds', 'racks', 'upositions',
+  ]);
+
+  // ─── Helpers ─────────────────────────────────────────────────────────────
 
   private isEmpty(value: any): boolean {
-    return value === null || value === undefined || String(value).trim() === '';
+    if (value === null || value === undefined) return true;
+    if (typeof value === 'number') return false;
+    return String(value).trim() === '';
   }
 
   private fallback(value: any): string {
     return this.isEmpty(value) ? 'Non renseigné' : String(value);
   }
 
-  /** Résout n'importe quelle valeur en string exportable */
-  private resolveValue(key: string, value: any): string {
+  private getNomService(row: any): string {
+    if (!this.isEmpty(row['nomService'])) return String(row['nomService']);
+    const upos = row['uPositions'] ?? row['upositions'];
+    if (Array.isArray(upos) && upos.length > 0) {
+      const found = upos.find((u: any) => !this.isEmpty(u.nomService));
+      if (found) return String(found.nomService);
+    }
+    return 'Non renseigné';
+  }
 
-    // ── Tableaux ──────────────────────────────────────────────────────────────
+  private getNumeroRack(row: any): string {
+    if (!this.isEmpty(row['numeroRack'])) return String(row['numeroRack']);
+    if (this.racks.length > 0 && !this.isEmpty(row['rackId'])) {
+      const rack = this.racks.find(r => r.id === row['rackId']);
+      if (rack && !this.isEmpty(rack.numeroRack)) return String(rack.numeroRack);
+    }
+    return 'Non renseigné';
+  }
+
+  private resolveValue(key: string, value: any, row: any): string {
+    if (key === 'nomService') return this.getNomService(row);
+    if (key === 'numeroRack') return this.getNumeroRack(row);
+
+    if (key === 'responsables') {
+      if (!Array.isArray(value) || value.length === 0) return 'Non renseigné';
+      return value.map((r: any) => typeof r === 'object'
+        ? r.username || r.nom || r.name || r.id || JSON.stringify(r)
+        : String(r)).join(', ');
+    }
+
+    if (key === 'uPositions') {
+      if (!Array.isArray(value) || value.length === 0) return 'Non renseigné';
+      return value.map((u: any) => `U${u.numeroU}(${u.etat ?? '?'})`).join(', ');
+    }
+
+    if (key === 'documents') {
+      if (!Array.isArray(value) || value.length === 0) return 'Non renseigné';
+      return value.join(', ');
+    }
 
     if (Array.isArray(value)) {
-
       if (value.length === 0) return 'Non renseigné';
-
-      // responsables : UserMini[]  → "maram, ali"
-      if (key === 'responsables' || key === 'responsablesIds') {
-        return value
-          .map((r: any) => {
-            if (typeof r === 'object') return r.username || r.nom || r.name || r.id || JSON.stringify(r);
-            return String(r);
-          })
-          .join(', ');
-      }
-
-      // racks : Rack[]  → "A, B" (noms des racks)
-      if (key === 'racks') {
-        return value
-          .map((r: any) => r.nomRack || r.nom || r.numeroRack || r.id || '?')
-          .join(', ');
-      }
-
-      // uPositions / upositions : UPositionDTO[]  → "U1(LIBRE), U2(OCCUPE)"
-      if (key === 'uPositions' || key === 'upositions') {
-        return value
-          .map((u: any) => `U${u.numeroU}(${u.etat ?? '?'})`)
-          .join(', ');
-      }
-
-      // rangees : Rangee[]  → noms des rangées
-      if (key === 'rangees') {
-        return value
-          .map((r: any) => r.nom || r.id || '?')
-          .join(', ');
-      }
-
-      // serveurs : ServeurDTO[]
-      if (key === 'serveurs') {
-        return value
-          .map((s: any) => s.nomServeur || s.id || '?')
-          .join(', ');
-      }
-
-      // documents : string[]
-      if (key === 'documents') {
-        return value.join(', ');
-      }
-
-      // Tableau générique
-      return value
-        .map((item: any) => typeof item === 'object' ? JSON.stringify(item) : String(item))
-        .join(', ');
+      return value.map((item: any) => typeof item === 'object' ? JSON.stringify(item) : String(item)).join(', ');
     }
 
-    // ── Objets (relations imbriquées simples) ─────────────────────────────────
     if (value !== null && typeof value === 'object') {
-      // Essaie d'extraire un label lisible
-      return value.nom || value.nomService || value.nomRack ||
-             value.username || value.name || value.id || JSON.stringify(value);
+      return value.nom || value.nomService || value.nomRack || value.nomDC
+        || value.username || value.name || value.id || JSON.stringify(value);
     }
 
-    // ── Valeur primitive ──────────────────────────────────────────────────────
     return this.fallback(value);
   }
 
-  // ─── Colonnes à exclure de l'export (IDs techniques internes, couleurs…) ───
-  private readonly EXCLUDED_KEYS = new Set([
-    'couleurService',   // couleur hex → inutile en Excel
-    'planDC',
-    'responsablesIds',
-    'uPositions',       // doublon de documents[0]
-  ]);
+  private reorderRow(row: any): any {
+    const order = this.entityType ? this.COLUMN_ORDER[this.entityType] : null;
+    const reordered: any = {};
 
-  private sanitizeRow(row: any): any {
-    const sanitized: any = {};
-    for (const key of Object.keys(row)) {
-      if (this.EXCLUDED_KEYS.has(key)) continue;
-      sanitized[key] = this.resolveValue(key, row[key]);
+    if (order) {
+      for (const key of order) {
+        if (this.EXCLUDED_KEYS.has(key)) continue;
+        reordered[key] = this.resolveValue(key, row[key], row);
+      }
+    } else {
+      for (const key of Object.keys(row)) {
+        if (!this.EXCLUDED_KEYS.has(key)) {
+          reordered[key] = this.resolveValue(key, row[key], row);
+        }
+      }
     }
-    return sanitized;
+
+    return reordered;
   }
 
-  // ─── Export ─────────────────────────────────────────────────────────────────
+  // ─── Export avec ExcelJS ──────────────────────────────────────────────────
 
-  export() {
+  async export() {
     if (!this.data || this.data.length === 0) {
       alert('Aucune donnée à exporter !');
       return;
     }
 
-    const sanitizedData = this.data.map(row => this.sanitizeRow(row));
+    const sanitizedData = this.data.map(row => this.reorderRow(row));
 
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(sanitizedData);
-    const workbook: XLSX.WorkBook = {
-      Sheets: { 'Feuille1': worksheet },
-      SheetNames: ['Feuille1']
-    };
+    const headers: string[] = this.entityType
+      ? this.COLUMN_ORDER[this.entityType].filter(key => !this.EXCLUDED_KEYS.has(key))
+      : Object.keys(sanitizedData[0]);
 
-    const excelBuffer: any = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-    const blob = new Blob([excelBuffer], { type: 'application/octet-stream' });
+    // ── Créer le workbook et la feuille ──────────────────────────────────
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Feuille1');
+
+    // ── Définir les colonnes ──────────────────────────────────────────────
+    worksheet.columns = headers.map(key => ({
+      header: key,
+      key: key,
+      width: Math.min(40, Math.max(15, key.length + 4)),
+    }));
+
+    // ── Styliser la ligne d'en-tête ──────────────────────────────────────
+    const headerRow = worksheet.getRow(1);
+    headerRow.height = 30;
+    headerRow.eachCell(cell => {
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11, name: 'Arial' };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F6B3E' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = {
+        top:    { style: 'thin', color: { argb: 'FFFFFFFF' } },
+        bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } },
+        left:   { style: 'thin', color: { argb: 'FFFFFFFF' } },
+        right:  { style: 'thin', color: { argb: 'FFFFFFFF' } },
+      };
+    });
+
+    // ── Ajouter les données et styliser chaque ligne ─────────────────────
+    sanitizedData.forEach((rowData, index) => {
+      const row = worksheet.addRow(rowData);
+      const isEven = (index % 2 === 0);
+
+      row.height = 20;
+      row.eachCell({ includeEmpty: true }, cell => {
+        const isEmpty = cell.value === 'Non renseigné';
+
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: isEven ? 'FFE8F5EE' : 'FFFFFFFF' },
+        };
+
+        cell.font = isEmpty
+          ? { name: 'Arial', size: 10, italic: true, color: { argb: 'FFAAAAAA' } }
+          : { name: 'Arial', size: 10, color: { argb: 'FF1A1A2E' } };
+
+        cell.alignment = { vertical: 'middle', wrapText: false };
+
+        const borderColor = isEven ? 'FFC8E6C9' : 'FFE0E0E0';
+        cell.border = {
+          top:    { style: 'hair', color: { argb: borderColor } },
+          bottom: { style: 'hair', color: { argb: borderColor } },
+          left:   { style: 'hair', color: { argb: borderColor } },
+          right:  { style: 'hair', color: { argb: borderColor } },
+        };
+      });
+    });
+
+    // ── Générer et télécharger le fichier ────────────────────────────────
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/octet-stream' });
     saveAs(blob, this.fileName + '.xlsx');
   }
 }

@@ -1,0 +1,138 @@
+<div class="occupation-container">
+
+  <!-- ── FILTRES EN CASCADE ── -->
+  <div class="filters-bar">
+
+    <!-- DataCenter -->
+    <div class="filter-group">
+      <label>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+        </svg>
+        Data Center
+      </label>
+      <select (change)="onDCChange($event)" [disabled]="dataCenters().length === 0">
+        <option *ngIf="dataCenters().length === 0" value="">Chargement...</option>
+        <option *ngFor="let dc of dataCenters()" [value]="dc.id">{{ dc.nomDC }}</option>
+      </select>
+    </div>
+
+    <span class="filter-arrow">›</span>
+
+    <!-- Salle -->
+    <div class="filter-group" [class.disabled]="salles().length === 0">
+      <label>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M3 12h18"/>
+        </svg>
+        Salle
+      </label>
+      <select (change)="onSalleChange($event)" [disabled]="salles().length === 0">
+        <option value="" disabled [selected]="selectedSalleId() === null">— Sélectionner une salle —</option>
+        <option *ngFor="let s of salles()" [value]="s.id">{{ s.nomSalle }}</option>
+      </select>
+    </div>
+
+    <span class="filter-arrow">›</span>
+
+    <!-- Rangée -->
+    <div class="filter-group" [class.disabled]="rangees().length === 0">
+      <label>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        Rangée
+      </label>
+      <select (change)="onRangeeChange($event)" [disabled]="rangees().length === 0">
+        <option value="" disabled [selected]="selectedRangeeId() === null">— Sélectionner une rangée —</option>
+        <option *ngFor="let r of rangees()" [value]="r.id">{{ r.nom }}</option>
+      </select>
+    </div>
+
+    <span class="filter-arrow">›</span>
+
+    <!-- Rack -->
+    <div class="filter-group" [class.disabled]="racks().length === 0">
+      <label>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="2" width="16" height="20" rx="1"/><line x1="4" y1="8" x2="20" y2="8"/>
+          <line x1="4" y1="14" x2="20" y2="14"/>
+        </svg>
+        Rack
+      </label>
+      <select (change)="onRackChange($event)" [disabled]="racks().length === 0">
+        <option value="" disabled [selected]="selectedRackId() === null">— Sélectionner un rack —</option>
+        <option *ngFor="let rack of racks()" [value]="rack.id">{{ rack.nomRack }}</option>
+      </select>
+    </div>
+
+  </div>
+
+  <!-- ── BREADCRUMB ── -->
+  <div class="breadcrumb" *ngIf="selectedRackId()">
+    <span>{{ selectedDCName() }}</span>
+    <span class="sep">›</span>
+    <span>{{ selectedSalleName() }}</span>
+    <span class="sep">›</span>
+    <span>{{ selectedRangeeName() }}</span>
+    <span class="sep">›</span>
+    <span class="current">{{ selectedRackName() }}</span>
+  </div>
+
+  <!-- ── LOADING ── -->
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <span>Calcul de la prédiction Prophet en cours...</span>
+  </div>
+
+  <!-- ── MÉTRIQUES ── -->
+  <div class="metrics" *ngIf="!loading() && chartReady()">
+    <div class="metric-card">
+      <span class="label">Taux actuel</span>
+      <span class="value">{{ tauxActuel() }}%</span>
+    </div>
+    <div class="metric-card">
+      <span class="label">Prédiction J+30</span>
+      <span class="value predict">{{ tauxPredit() }}%</span>
+    </div>
+    <div class="metric-card">
+      <span class="label">Tendance</span>
+      <span class="value" [ngClass]="tendanceClass()">{{ tendance() }}</span>
+    </div>
+    <div class="metric-card">
+      <span class="label">Alerte</span>
+      <span class="badge" [ngClass]="alerteClass()">{{ alerteLabel() }}</span>
+    </div>
+  </div>
+
+  <!-- ── ÉTAT INITIAL ── -->
+  <div class="empty-state" *ngIf="!loading() && !chartReady()">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5">
+      <rect x="4" y="2" width="16" height="20" rx="1"/>
+      <line x1="4" y1="8" x2="20" y2="8"/>
+      <line x1="4" y1="14" x2="20" y2="14"/>
+      <circle cx="17" cy="5" r="1.5" fill="#d1d5db"/>
+    </svg>
+    <p>Sélectionnez un Data Center, une salle, une rangée puis un rack</p>
+  </div>
+
+  <!-- ── GRAPHIQUE APEXCHARTS ── -->
+  <div class="chart-wrapper" *ngIf="!loading() && chartReady() && chartOptions()">
+    <apx-chart
+  [series]="chartOptions()!.series!"
+  [chart]="chartOptions()!.chart!"
+  [xaxis]="chartOptions()!.xaxis!"
+  [yaxis]="chartOptions()!.yaxis!"
+  [colors]="chartOptions()!.colors!"
+  [stroke]="chartOptions()!.stroke!"
+  [fill]="chartOptions()!.fill!"
+  [markers]="chartOptions()!.markers!"
+  [plotOptions]="chartOptions()!.plotOptions!"
+  [legend]="chartOptions()!.legend!"
+  [grid]="chartOptions()!.grid!"
+  [tooltip]="chartOptions()!.tooltip!"
+  [theme]="chartOptions()!.theme!"
+></apx-chart>
+  </div>
+
+</div>

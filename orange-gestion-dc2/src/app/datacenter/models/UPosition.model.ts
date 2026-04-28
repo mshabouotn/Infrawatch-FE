@@ -7,7 +7,7 @@ export interface UPositionDTO {
   serveurId: number;
   rackId: number;
 
-   // ✅ AJOUT : pour colorier les U dans le rack
+
   nomServeur?:    string | null;
   couleurService?:string | null;
   nomService?: string | null;

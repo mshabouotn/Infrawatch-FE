@@ -18,6 +18,8 @@ import { RangeeListComponent } from './datacenter/rangee/list/rangee-list.compon
 import { RangeeFormComponent } from './datacenter/rangee/form/rangee-form.component';
 import { authGuard } from './auth/services/auth.guard';
 import { ChatShellComponent } from './ai/Chatshell.component';
+import { OccupationChartComponent } from './ai/prediction/predict';
+import { ServiceOccupationComponent } from './ai/prediction/service-occupation.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -169,6 +171,18 @@ import('./dashboard/dashboard.component')
     pathMatch: 'full'
   },
    { path: 'chat', component: ChatShellComponent }
+,
+   {
+  path: 'prediction',
+  component: OccupationChartComponent
+}
+
+,
+
+{
+  path: 'service-occupation',
+    component: ServiceOccupationComponent
+},
 
 
     ]

@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, ActivatedRoute, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../auth/services/auth.service';
 import { SalleService } from '../../services/salle.service';
@@ -13,7 +14,7 @@ import { ExportExcelComponent } from '../../export-excel.component';
 @Component({
   selector: 'app-salle-list',
   standalone: true,
-  imports: [CommonModule, RouterLink,ExportExcelComponent,RouterModule],
+  imports: [CommonModule, RouterLink, ExportExcelComponent, RouterModule, FormsModule],
   templateUrl: './salle-list.component.html',
   styleUrl: './salle-list.component.scss'
 })
@@ -50,74 +51,143 @@ export class SalleListComponent implements OnInit {
   showDeleteModal = signal(false);
   salleToDelete = signal<Salle | null>(null);
 
-  //tri
-  sortColumn    = signal<string>('');
-sortDirection = signal<'asc' | 'desc'>('asc');
+  // Tri
+  sortColumn = signal<string>('');
+  sortDirection = signal<'asc' | 'desc'>('asc');
 
-onSort(column: string): void {
+  // Pagination
+  currentPage = signal(1);
+  pageSize = signal(10);
+  pageSizeOptions = [5, 10, 25, 50, 100];
+
+  private notificationTimeout: any;
+
+  // Tri par défaut : Data Center → Type → Nombre de rangées (décroissant) → Nom
+  private defaultSortSalles(salles: Salle[]): Salle[] {
+    return [...salles].sort((a, b) => {
+      // 1. Trier par Data Center
+      const dcA = a.nomDataCenter || '';
+      const dcB = b.nomDataCenter || '';
+      const dcCompare = dcA.localeCompare(dcB, 'fr', { sensitivity: 'base' });
+      if (dcCompare !== 0) return dcCompare;
+
+      // 2. Trier par Type (SALLE_SERVEUR en premier ? ou alphabétique)
+      const typeA = a.typeSalle || '';
+      const typeB = b.typeSalle || '';
+      const typeCompare = typeA.localeCompare(typeB, 'fr', { sensitivity: 'base' });
+      if (typeCompare !== 0) return typeCompare;
+
+      // 3. Trier par Nombre de rangées (décroissant - plus grand en premier)
+      const nbA = a.nombreRangee ?? 0;
+      const nbB = b.nombreRangee ?? 0;
+      if (nbA !== nbB) return nbB - nbA;
+
+      // 4. Trier par Nom
+      const nomA = a.nomSalle || '';
+      const nomB = b.nomSalle || '';
+      return nomA.localeCompare(nomB, 'fr', { sensitivity: 'base' });
+    });
+  }
+
+  // Filtrage + tri
+  filteredSalles = computed(() => {
+    let result = this.salles().filter(salle => {
+      const matchSearch = !this.searchTerm() || (salle.nomSalle || '').toLowerCase().includes(this.searchTerm().toLowerCase());
+      const matchDatacenter = this.selectedDatacenter() === 'ALL' || salle.dataCenterId?.toString() === this.selectedDatacenter();
+      const matchType = this.selectedType() === 'ALL' || salle.typeSalle === this.selectedType();
+      const matchEtat = this.selectedEtat() === 'ALL' || salle.etatSalle === this.selectedEtat();
+      return matchSearch && matchDatacenter && matchType && matchEtat;
+    });
+
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    if (!col) {
+      result = this.defaultSortSalles(result);
+    } else {
+      result = [...result].sort((a, b) => {
+        let valA: any;
+        let valB: any;
+
+        switch (col) {
+          case 'nomSalle':                    valA = a.nomSalle ?? ''; valB = b.nomSalle ?? ''; break;
+          case 'nomDataCenter':               valA = a.nomDataCenter ?? ''; valB = b.nomDataCenter ?? ''; break;
+          case 'typeSalle':                   valA = a.typeSalle ?? ''; valB = b.typeSalle ?? ''; break;
+          case 'nombreRangee':                valA = a.nombreRangee ?? 0; valB = b.nombreRangee ?? 0; break;
+          case 'dimensionFauxPlafondHauteur': valA = a.dimensionFauxPlafondHauteur ?? 0; valB = b.dimensionFauxPlafondHauteur ?? 0; break;
+          case 'dimensionFauxPlancherHauteur': valA = a.dimensionFauxPlancherHauteur ?? 0; valB = b.dimensionFauxPlancherHauteur ?? 0; break;
+          case 'etatSalle':                   valA = a.etatSalle ?? ''; valB = b.etatSalle ?? ''; break;
+          default: return 0;
+        }
+
+        if (typeof valA === 'string') {
+          const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
+          return dir === 'asc' ? cmp : -cmp;
+        }
+        return dir === 'asc' ? valA - valB : valB - valA;
+      });
+    }
+
+    return result;
+  });
+
+  // Pagination
+  totalPages = computed(() => Math.ceil(this.filteredSalles().length / this.pageSize()));
+
+  pages = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    const pages: (number | '...')[] = [];
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('...');
+      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+    }
+    return pages;
+  });
+
+  displayedSalles = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.filteredSalles().slice(start, start + this.pageSize());
+  });
+
+  onPageSizeChange(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+  }
+
+  goToPage(page: number | '...'): void {
+    if (page === '...') return;
+    this.currentPage.set(page);
+  }
+
+  onSort(column: string): void {
   if (this.sortColumn() === column) {
-    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    if (this.sortDirection() === 'asc') {
+      this.sortDirection.set('desc');
+    } else {
+      // 3ème clic → retour à l'état par défaut
+      this.sortColumn.set('');
+      this.sortDirection.set('asc');
+    }
   } else {
     this.sortColumn.set(column);
     this.sortDirection.set('asc');
   }
 }
 
-  private notificationTimeout: any;
-
-  // Filtrage combiné - AFFICHE TOUTES LES SALLES avec filtres optionnels
-  filteredSalles = computed(() => {
-  const col = this.sortColumn();
-  const dir = this.sortDirection();
-
-  let result = this.salles().filter(salle => {
-    const matchSearch = !this.searchTerm() ||
-                       (salle.nomSalle || '').toLowerCase().includes(this.searchTerm().toLowerCase());
-    const matchDatacenter = this.selectedDatacenter() === 'ALL' ||
-                           salle.dataCenterId?.toString() === this.selectedDatacenter();
-    const matchType = this.selectedType() === 'ALL' || salle.typeSalle === this.selectedType();
-    const matchEtat = this.selectedEtat() === 'ALL' || salle.etatSalle === this.selectedEtat();
-    return matchSearch && matchDatacenter && matchType && matchEtat;
-  });
-
-  if (col) {
-    result = [...result].sort((a, b) => {
-      let valA: any;
-      let valB: any;
-
-      switch (col) {
-        case 'nomSalle':                    valA = a.nomSalle                    ?? ''; valB = b.nomSalle                    ?? ''; break;
-        case 'nomDataCenter':               valA = a.nomDataCenter               ?? ''; valB = b.nomDataCenter               ?? ''; break;
-        case 'typeSalle':                   valA = a.typeSalle                   ?? ''; valB = b.typeSalle                   ?? ''; break;
-        case 'nombreRangee':                valA = a.nombreRangee                ?? 0;  valB = b.nombreRangee                ?? 0;  break;
-        case 'dimensionFauxPlafondHauteur': valA = a.dimensionFauxPlafondHauteur ?? 0;  valB = b.dimensionFauxPlafondHauteur ?? 0;  break;
-        case 'dimensionFauxPlancherHauteur':valA = a.dimensionFauxPlancherHauteur?? 0;  valB = b.dimensionFauxPlancherHauteur?? 0;  break;
-        case 'etatSalle':                   valA = a.etatSalle                   ?? ''; valB = b.etatSalle                   ?? ''; break;
-        default: return 0;
-      }
-
-      if (typeof valA === 'string') {
-        const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
-        return dir === 'asc' ? cmp : -cmp;
-      }
-      return dir === 'asc' ? valA - valB : valB - valA;
-    });
-  }
-
-  return result;
-});
-
   ngOnInit(): void {
     this.loadDatacenters();
-    this.loadAllSalles(); // TOUJOURS charger toutes les salles
+    this.loadAllSalles();
   }
 
   loadDatacenters(): void {
     this.dataCenterService.findAll().subscribe({
-      next: (data) => {
-        console.log('Datacenters chargés:', data);
-        this.datacenters.set(data);
-      },
+      next: (data) => this.datacenters.set(data),
       error: (err) => console.error('Erreur chargement datacenters:', err)
     });
   }
@@ -126,13 +196,7 @@ onSort(column: string): void {
     this.loading.set(true);
     this.salleService.findAll().subscribe({
       next: (data) => {
-        console.log('Salles chargées:', data);
-        const sorted = [...data].sort((a, b) => {
-          const aId = a.id ?? Number.MAX_SAFE_INTEGER;
-          const bId = b.id ?? Number.MAX_SAFE_INTEGER;
-          return aId - bId;
-        });
-        this.salles.set(sorted);
+        this.salles.set(data);
         this.loading.set(false);
       },
       error: (err) => {
@@ -143,15 +207,8 @@ onSort(column: string): void {
     });
   }
 
-  // ✅ MÉTHODE CORRIGÉE pour vérifier si l'utilisateur est ADMIN
   isAdmin(): boolean {
-    const role = this.authService.getRole();
-    console.log('Rôle utilisateur:', role); // Pour déboguer
-    return role === 'ADMIN';
-  }
-
-  getActiveSallesCount(): number {
-    return this.salles().filter(s => s.etatSalle === 'ACTIF').length;
+    return this.authService.getRole() === 'ADMIN';
   }
 
   getTypeLabel(type: string): string {
@@ -169,20 +226,6 @@ onSort(column: string): void {
     return responsables.map(r => r.username || r.email || 'Responsable').join(', ');
   }
 
-  // ✅ MÉTHODE UTILITAIRE pour le tooltip des responsables
-  getResponsableTitle(responsable: any): string {
-    return responsable.email || responsable.username || 'Responsable';
-  }
-
-  goBack(): void {
-    this.router.navigate(['/home']);
-  }
-
-  logout(): void {
-    this.authService.logout();
-  }
-
-  // Gestion des notifications
   showSuccessMessage(message: string): void {
     this.notificationMessage.set(message);
     this.notificationType.set('success');
@@ -199,21 +242,14 @@ onSort(column: string): void {
 
   hideNotification(): void {
     this.showNotification.set(false);
-    if (this.notificationTimeout) {
-      clearTimeout(this.notificationTimeout);
-    }
+    if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
   }
 
   private autoHideNotification(): void {
-    if (this.notificationTimeout) {
-      clearTimeout(this.notificationTimeout);
-    }
-    this.notificationTimeout = setTimeout(() => {
-      this.hideNotification();
-    }, 5000);
+    if (this.notificationTimeout) clearTimeout(this.notificationTimeout);
+    this.notificationTimeout = setTimeout(() => this.hideNotification(), 5000);
   }
 
-  // Gestion de la suppression
   confirmDelete(salle: Salle): void {
     this.salleToDelete.set(salle);
     this.showDeleteModal.set(true);
@@ -231,7 +267,6 @@ onSort(column: string): void {
     this.deleteLoading.set(salle.id);
     this.salleService.delete(salle.id).subscribe({
       next: () => {
-        // Mettre à jour la liste
         this.salles.update(list => list.filter(s => s.id !== salle.id));
         this.deleteLoading.set(null);
         this.showDeleteModal.set(false);

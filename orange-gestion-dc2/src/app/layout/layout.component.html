@@ -91,11 +91,30 @@
           <span>Les Serveurs</span>
         </a>
 
+        <a class="nav-item" routerLink="/service-occupation" routerLinkActive="active">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M9 21V9"/>
+          <rect x="12" y="13" width="3" height="5" rx="0.5" fill="currentColor" opacity="0.5"/>
+          <rect x="16" y="11" width="3" height="7" rx="0.5" fill="currentColor" opacity="0.5"/>
+        </svg>
+        <span>Occupation Services</span>
+      </a>
+
+
+
         <a class="nav-item" routerLink="/chat" routerLinkActive="active">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
   </svg>
   <span>Assistant IA</span>
+</a>
+
+    <a class="nav-item" routerLink="/prediction" routerLinkActive="active">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+  </svg>
+  <span>Prédiction IA</span>
 </a>
 
 
@@ -230,6 +249,23 @@
             <div class="user-avatar-header">{{ userName().charAt(0).toUpperCase() }}</div>
             <div class="user-name-header">{{ userName() }}</div>
             <div class="user-role-header">{{ role().replace('ROLE_', '') }}</div>
+
+            @if (isResponsable() && mesSalles().length > 0) {
+    <div class="user-salles-header">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <path d="M10 3v18M3 9h18"/>
+      </svg>
+      @for (salle of mesSalles(); track salle.id; let last = $last) {
+        <span class="salle-chip">
+          <span class="salle-dc">{{ salle.nomDataCenter }}</span>
+          <span class="salle-sep">›</span>
+          <span class="salle-nom">{{ salle.nomSalle }}</span>
+        </span>
+        @if (!last) { <span class="salle-divider">·</span> }
+      }
+    </div>
+  }
             <button class="logout-button" (click)="logout()" title="Déconnexion">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
                 <rect x="4" y="4" width="9" height="12" rx="1"
@@ -244,7 +280,7 @@
       </header>
 
       <!-- CONTENU -->
-      <main class="content-area">
+      <main class="content-area"  [class.content-area--chat]="isChat()">
         <router-outlet></router-outlet>
       </main>
 

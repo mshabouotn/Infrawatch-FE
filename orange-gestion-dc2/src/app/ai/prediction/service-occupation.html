@@ -1,0 +1,138 @@
+<div class="service-container">
+
+  <!-- ── Barre de filtres ──────────────────────────────────────────────────── -->
+
+    <div class="filter-bar">
+
+    <!-- Service -->
+    <div class="filter-select-wrap filter-select-wrap--service">
+      <span class="filter-label">Service</span>
+      <select class="filter-select"
+              (change)="onServiceChange($event)"
+              [disabled]="services().length === 0">
+        <option value="">— Choisir —</option>
+        @for (s of services(); track s.id) {
+          <option [value]="s.id">{{ s.nomService }}</option>
+        }
+      </select>
+      <span class="filter-select__arrow">▾</span>
+    </div>
+
+    <div class="filter-separator"></div>
+
+    <!-- Data Center -->
+    <div class="filter-select-wrap" [class.disabled]="isDcDisabled()">
+      <span class="filter-label">DC</span>
+      <select class="filter-select"
+              [disabled]="isDcDisabled()"
+              (change)="onDcChange($event)">
+        <option value="">Tous les DC</option>
+        @for (dc of datacenters(); track dc.id) {
+          <option [value]="dc.id" [selected]="selectedDcId() === dc.id">{{ dc.nomDC }}</option>
+        }
+      </select>
+      <span class="filter-select__arrow">▾</span>
+    </div>
+
+    <!-- Salle -->
+    <div class="filter-select-wrap" [class.disabled]="isSalleDisabled()">
+      <span class="filter-label">Salle</span>
+      <select class="filter-select"
+              [disabled]="isSalleDisabled()"
+              (change)="onSalleChange($event)">
+        <option value="">Toutes les salles</option>
+        @for (s of filteredSalles(); track s.id) {
+          <option [value]="s.id" [selected]="selectedSalleId() === s.id">{{ s.nomSalle }}</option>
+        }
+      </select>
+      <span class="filter-select__arrow">▾</span>
+    </div>
+
+    <!-- Rangée -->
+    <div class="filter-select-wrap" [class.disabled]="isRangeeDisabled()">
+      <span class="filter-label">Rangée</span>
+      <select class="filter-select"
+              [disabled]="isRangeeDisabled()"
+              (change)="onRangeeChange($event)">
+        <option value="">Toutes les rangées</option>
+        @for (r of filteredRangees(); track r.id) {
+          <option [value]="r.id" [selected]="selectedRangeeId() === r.id">{{ r.nom }}</option>
+        }
+      </select>
+      <span class="filter-select__arrow">▾</span>
+    </div>
+
+    <!-- Rack -->
+    <div class="filter-select-wrap" [class.disabled]="isRackDisabled()">
+      <span class="filter-label">Rack</span>
+      <select class="filter-select"
+              [disabled]="isRackDisabled()"
+              (change)="onRackChange($event)">
+        <option value="">Tous les racks</option>
+        @for (r of filteredRacks(); track r.id) {
+          <option [value]="r.id" [selected]="selectedRackId() === r.id">
+            {{ r.nomRack || 'Rack #' + r.numeroRack }}
+          </option>
+        }
+      </select>
+      <span class="filter-select__arrow">▾</span>
+    </div>
+
+    <!-- ✅ Reset juste après Rack, dans le même flux -->
+    @if (selectedDcId() || selectedSalleId() || selectedRangeeId() || selectedRackId()) {
+      <button class="reset-btn" (click)="resetFilters()" title="Réinitialiser les filtres">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        Réinitialiser
+      </button>
+    }
+
+    @if (chartReady()) {
+      <div class="inline-result">
+
+        <span class="inline-count">{{ racks().length }}</span>
+        <span class="inline-label">rack(s)</span>
+      </div>
+    }
+
+</div>
+
+  <!-- ── Loading ───────────────────────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span>Chargement en cours...</span>
+    </div>
+  }
+
+
+
+  <!-- ── Chart ─────────────────────────────────────────────────────────────── -->
+  @if (chartReady() && chartOptions()) {
+    <apx-chart
+      [series]="chartOptions()!.series!"
+      [chart]="chartOptions()!.chart!"
+      [xaxis]="chartOptions()!.xaxis!"
+      [yaxis]="chartOptions()!.yaxis!"
+      [colors]="chartOptions()!.colors!"
+      [plotOptions]="chartOptions()!.plotOptions!"
+      [dataLabels]="chartOptions()!.dataLabels!"
+      [grid]="chartOptions()!.grid!"
+      [legend]="chartOptions()!.legend!"
+      [tooltip]="chartOptions()!.tooltip!"
+    ></apx-chart>
+  }
+
+  <!-- ── État vide ─────────────────────────────────────────────────────────── -->
+  @if (!loading() && !chartReady()) {
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <p>Sélectionnez un service pour voir la répartition</p>
+      <p class="empty-hint">Les filtres DC, Salle, Rangée et Rack seront disponibles ensuite</p>
+    </div>
+  }
+
+</div>

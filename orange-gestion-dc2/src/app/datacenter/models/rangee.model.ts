@@ -6,10 +6,10 @@ export interface Rangee {
   nombreRack?: number;
   salleId?: number;
   nomSalle?: string;
-  typeSalle?: string;        // ← ajouté : utilisé dans buildSalleList()
+  typeSalle?: string;
   dataCenterId?: number;
   nomDataCenter?: string;
-  racks?: Rack[];            // ← ajouté : utilisé dans toggleRacks / getRackCount
+  racks?: Rack[];
 }
 
 

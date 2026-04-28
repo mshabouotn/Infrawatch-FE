@@ -376,50 +376,7 @@
 
   </div>
 
-  <!-- PANNEAU LATÉRAL -->
-  <aside class="rack-panel" [class.rack-panel--open]="selectedRack()">
-    <ng-container *ngIf="selectedRack() as rack">
-      <button class="rack-panel__close" (click)="closePanel()">✕</button>
-      <div class="rack-panel__etat-banner" [attr.data-etat]="rack.etat">
-        <span class="rack-panel__etat-icon">
-          <svg *ngIf="rack.etat === 'LIBRE'" width="20" height="20" viewBox="0 0 12 12">
-            <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/>
-          </svg>
-          <svg *ngIf="rack.etat === 'OCCUPE'" width="20" height="20" viewBox="0 0 12 12">
-            <rect x="1" y="1" width="10" height="10" rx="2" fill="currentColor"/>
-          </svg>
-          <svg *ngIf="rack.etat === 'RESERVE'" width="20" height="20" viewBox="0 0 12 12">
-            <polygon points="6,1 11,11 1,11" fill="currentColor"/>
-          </svg>
-        </span>
-        <span class="rack-panel__etat-label"><strong>{{ getEtatLabel(rack.etat) }}</strong></span>
-      </div>
-      <h2 class="rack-panel__title">{{ rack.nomRack ?? 'Rack ' + rack.numeroRack }}</h2>
-      <div class="rack-panel__info">
-        <div class="info-row"><span class="info-label">🔢 Numéro</span><strong class="info-value">{{ rack.numeroRack }}</strong></div>
-        <div class="info-row"><span class="info-label">📌 Rangée</span><strong class="info-value">{{ rack.nomRangee }}</strong></div>
-        <div class="info-row"><span class="info-label">🏢 Salle</span><strong class="info-value">{{ rack.nomSalle }}</strong></div>
-        <div class="info-row"><span class="info-label">⚡ État</span><strong class="etat-chip" [attr.data-etat]="rack.etat">{{ getEtatLabel(rack.etat) }}</strong></div>
-        <div class="info-row" *ngIf="rack.alimentation"><span class="info-label">🔌 Alimentation</span><strong class="info-value">{{ rack.alimentation }}</strong></div>
-        <div class="info-row" *ngIf="rack.nombreU"><span class="info-label">📏 Nombre U</span><strong class="info-value">{{ rack.nombreU }}</strong></div>
-        <div class="info-row" *ngIf="rack.nomService">
-          <span class="info-label">🎯 Service</span>
-          <strong class="service-pill" [style.background]="rack.couleurService ?? '#f97316'" [style.color]="luminanceText(rack.couleurService ?? '#f97316')">{{ rack.nomService }}</strong>
-        </div>
-        <div class="info-row" *ngIf="rack.fournisseur"><span class="info-label">🏭 Fournisseur</span><strong class="info-value">{{ rack.fournisseur }}</strong></div>
-        <div class="info-row" *ngIf="rack.dateInstallation"><span class="info-label">📅 Installation</span><strong class="info-value">{{ rack.dateInstallation | date:'dd/MM/yyyy' }}</strong></div>
-        <div class="info-section" *ngIf="rack.pdu1AC || rack.pdu2AC || rack.pdu1DC || rack.pdu2DC">
-          <div class="section-title">⚡ ALIMENTATIONS</div>
-          <div class="info-row" *ngIf="rack.pdu1AC"><span class="info-label">PDU 1 AC</span><strong class="info-value">{{ rack.pdu1AC }}</strong></div>
-          <div class="info-row" *ngIf="rack.pdu2AC"><span class="info-label">PDU 2 AC</span><strong class="info-value">{{ rack.pdu2AC }}</strong></div>
-          <div class="info-row" *ngIf="rack.pdu1DC"><span class="info-label">PDU 1 DC</span><strong class="info-value">{{ rack.pdu1DC }}</strong></div>
-          <div class="info-row" *ngIf="rack.pdu2DC"><span class="info-label">PDU 2 DC</span><strong class="info-value">{{ rack.pdu2DC }}</strong></div>
-        </div>
-      </div>
-    </ng-container>
-  </aside>
 
-  <div *ngIf="selectedRack()" class="panel-overlay" (click)="closePanel()"></div>
 
   <app-rack-u-modal [rack]="uModalRack()" (closed)="closeUModal()"></app-rack-u-modal>
 

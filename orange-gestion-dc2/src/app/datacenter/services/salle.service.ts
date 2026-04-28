@@ -35,9 +35,11 @@ export class SalleService {
     return this.http.post<Salle>(this.baseUrl, form);
   }
 
-  update(id: number, dto: Salle, photo?: File): Observable<Salle> {
+  update(id: number, dto: Salle, photo?: File, removePhoto?: boolean): Observable<Salle> {
     const form = new FormData();
-    form.append('salle', new Blob([JSON.stringify(dto)], { type: 'application/json' }));
+
+    const dtoWithFlag: Salle = { ...dto, removePhoto: removePhoto ?? dto.removePhoto ?? false };
+    form.append('salle', new Blob([JSON.stringify(dtoWithFlag)], { type: 'application/json' }));
     if (photo) form.append('photo', photo);
     return this.http.put<Salle>(`${this.baseUrl}/${id}`, form);
   }

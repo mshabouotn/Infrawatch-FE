@@ -22,6 +22,8 @@ export interface Salle {
   responsables?: UserMini[];
   responsablesIds?: number[];
   rangees?: Rangee[];
+
+  removePhoto?: boolean;
 }
 
 export const TYPE_SALLE_OPTIONS = [

@@ -146,7 +146,10 @@ import { ChatStateService } from './Chatstate.service';
       --text-primary: #111;
       --text-secondary: #444;
       --text-muted: #888;
-      display: block; height: 100vh;
+      display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
     }
     @media (prefers-color-scheme: dark) {
       :host {
@@ -160,7 +163,9 @@ import { ChatStateService } from './Chatstate.service';
         --text-muted: #666;
       }
     }
-    .shell { display: flex; height: 100vh; background: var(--bg-main); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    .shell {  display: flex;
+  height: 100%;
+  width: 100%; background: var(--bg-main); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     .sidebar { width: 240px; flex-shrink: 0; background: var(--bg-surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
     .brand { display: flex; align-items: center; gap: 10px; padding: 20px 16px; border-bottom: 1px solid var(--border); }
     .brand-logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #ff7f00, #ff9f40); color: #fff; display: flex; align-items: center; justify-content: center; }

@@ -61,22 +61,28 @@ export class ServeurListComponent implements OnInit {
   showDeleteModal = signal(false);
   serveurToDelete = signal<ServeurDTO | null>(null);
 
-  // tri
-sortColumn    = signal<string>('');
-sortDirection = signal<'asc' | 'desc'>('asc');
-// Pagination
-currentPage   = signal(1);
-pageSize      = signal(10);
-pageSizeOptions = [5, 10, 25, 50, 100];
+  // tri — colonne vide = tri par défaut DC→Salle→Rangée→Rack
+  sortColumn    = signal<string>('');
+  sortDirection = signal<'asc' | 'desc'>('asc');
 
-totalPages = computed(() =>
-  Math.ceil(this.filteredServeurs().length / this.pageSize())
-);
+  // Pagination
+  currentPage   = signal(1);
+  pageSize      = signal(10);
+  pageSizeOptions = [5, 10, 25, 50, 100];
 
+  totalPages = computed(() =>
+    Math.ceil(this.filteredServeurs().length / this.pageSize())
+  );
 
-onSort(column: string): void {
+  onSort(column: string): void {
   if (this.sortColumn() === column) {
-    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    if (this.sortDirection() === 'asc') {
+      this.sortDirection.set('desc');
+    } else {
+      // 3ème clic → retour à l'état par défaut
+      this.sortColumn.set('');
+      this.sortDirection.set('asc');
+    }
   } else {
     this.sortColumn.set(column);
     this.sortDirection.set('asc');
@@ -84,14 +90,14 @@ onSort(column: string): void {
 }
 
   // ── Maps de lookup rapide ─────────────────────────────────────────────────
-  // Clés numériques pour correspondre aux types des modèles
   private readonly rackMap    = computed(() => new Map(this.racks().map(r => [r.id, r])));
   private readonly salleMap   = computed(() => new Map(this.salles().map(s => [s.id, s])));
   private readonly serviceMap = computed(() => new Map(this.services().map(s => [String(s.id), s])));
+  private readonly rangeeMap  = computed(() => new Map(this.rangees().map(r => [r.id, r])));
+  private readonly dcMap      = computed(() => new Map(this.datacenters().map(d => [d.id, d])));
 
   // ── Selects en cascade ────────────────────────────────────────────────────
 
-  // Filtre SALLE_SERVEUR uniquement pour le select "Salle"
   filteredSalles = computed(() => {
     const serverSalles = this.salles().filter(s => s.typeSalle === 'SALLE_SERVEUR');
     return this.selectedDcId() === 'ALL'
@@ -99,37 +105,37 @@ onSort(column: string): void {
       : serverSalles.filter(s => String(s.dataCenterId) === this.selectedDcId());
   });
 
-  // FIX : filtrage rangées via la chaîne DC → Salle → Rangée
+  // ── Rangées filtrées + triées alphabétiquement ────────────────────────────
   filteredRangees = computed(() => {
     const salleId = this.selectedSalleId();
     const dcId    = this.selectedDcId();
 
-    // Priorité : salle sélectionnée → filtrer les rangées de cette salle
-    if (salleId !== 'ALL') {
-      return this.rangees().filter(r => String(r.salleId) === salleId);
-    }
+    let rangees: Rangee[];
 
-    // Sinon : DC sélectionné → remonter DC → salles → rangées
-    if (dcId !== 'ALL') {
+    if (salleId !== 'ALL') {
+      rangees = this.rangees().filter(r => String(r.salleId) === salleId);
+    } else if (dcId !== 'ALL') {
       const salleIdsOfDc = new Set(
         this.salles()
           .filter(s => String(s.dataCenterId) === dcId)
           .map(s => String(s.id))
       );
-      return this.rangees().filter(r => salleIdsOfDc.has(String(r.salleId)));
+      rangees = this.rangees().filter(r => salleIdsOfDc.has(String(r.salleId)));
+    } else {
+      rangees = this.rangees();
     }
 
-    return this.rangees();
+    return [...rangees].sort((a, b) =>
+      (a.nom ?? '').localeCompare(b.nom ?? '', 'fr', { sensitivity: 'base' })
+    );
   });
 
-  // FIX : filtrage racks via cascade DC → Salle → Rangée → Rack
   filteredRacks = computed(() => {
     const dcId     = this.selectedDcId();
     const salleId  = this.selectedSalleId();
     const rangeeId = this.selectedRangeeId();
 
     return this.racks().filter(r => {
-      // Filtre le plus précis en premier
       if (rangeeId !== 'ALL') return String(r.rangeeId) === rangeeId;
       if (salleId  !== 'ALL') return String(r.salleId)  === salleId;
       if (dcId     !== 'ALL') {
@@ -148,107 +154,171 @@ onSort(column: string): void {
     return null;
   }
 
-  displayedServeurs = computed(() => {
-  const page = this.currentPage();
-  const size = this.pageSize();
-  const start = (page - 1) * size;
-  return this.filteredServeurs().slice(start, start + size);
-});
+  // ── Helpers DC / Salle / Rangée / Rack ───────────────────────────────────
 
-pages = computed(() => {
-  const total = this.totalPages();
-  const current = this.currentPage();
-  const pages: (number | '...')[] = [];
-  if (total <= 7) {
-    for (let i = 1; i <= total; i++) pages.push(i);
-  } else {
-    pages.push(1);
-    if (current > 3) pages.push('...');
-    for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
-    if (current < total - 2) pages.push('...');
-    pages.push(total);
+  getRackForServeur(s: ServeurDTO): Rack | null {
+    const rackId = this.getRackIdForServeur(s);
+    return rackId ? (this.rackMap().get(rackId) ?? null) : null;
   }
-  return pages;
-});
 
-onPageSizeChange(size: number): void {
-  this.pageSize.set(size);
-  this.currentPage.set(1);
-}
+  getSalleForServeur(s: ServeurDTO): Salle | null {
+    const rack = this.getRackForServeur(s);
+    return rack?.salleId ? (this.salleMap().get(rack.salleId) ?? null) : null;
+  }
 
-goToPage(page: number | '...'): void {
-  if (page === '...') return;
-  this.currentPage.set(page);
-}
+  getRangeeForServeur(s: ServeurDTO): Rangee | null {
+    const rack = this.getRackForServeur(s);
+    return rack?.rangeeId ? (this.rangeeMap().get(rack.rangeeId) ?? null) : null;
+  }
 
-  // ── Serveurs affichés (filtrés) ───────────────────────────────────────────
- filteredServeurs  = computed(() => {
-  const term     = this.searchTerm().toLowerCase().trim();
-  const dcId     = this.selectedDcId();
-  const salleId  = this.selectedSalleId();
-  const rangeeId = this.selectedRangeeId();
-  const rackId   = this.selectedRackId();
-  const svcId    = this.selectedServiceId();
-  const col      = this.sortColumn();
-  const dir      = this.sortDirection();
+  getDcForServeur(s: ServeurDTO): DataCenter | null {
+    const salle = this.getSalleForServeur(s);
+    return salle?.dataCenterId ? (this.dcMap().get(salle.dataCenterId) ?? null) : null;
+  }
 
-  let result = this.serveurs().filter(s => {
-    if (term) {
-      const hay = [s.nomServeur, s.fournisseur, s.snFournisseur, s.snAudit].join(' ').toLowerCase();
-      if (!hay.includes(term)) return false;
-    }
-    if (svcId !== 'ALL' && String(s.serviceId) !== svcId) return false;
-    if (rackId !== 'ALL' && String(this.getRackIdForServeur(s)) !== rackId) return false;
+  getDcName(s: ServeurDTO):     string { return this.getDcForServeur(s)?.nomDC      ?? '-'; }
+  getSalleName(s: ServeurDTO):  string { return this.getSalleForServeur(s)?.nomSalle ?? '-'; }
+  getRangeeName(s: ServeurDTO): string { return this.getRangeeForServeur(s)?.nom     ?? '-'; }
+  getRackNumber(s: ServeurDTO): string {
+    const rack = this.getRackForServeur(s);
+    return rack ? String(rack.numeroRack) : '-';
+  }
+  getRackName(s: ServeurDTO): string {
+    const rack = this.getRackForServeur(s);
+    return rack ? (rack.nomRack || 'Rack #' + rack.numeroRack) : '-';
+  }
 
-    if (salleId !== 'ALL' || rangeeId !== 'ALL' || dcId !== 'ALL') {
-      const sRackId = this.getRackIdForServeur(s);
-      const rack    = sRackId ? this.rackMap().get(sRackId) : null;
+  // ── Tri par défaut : DC → Salle → Rangée → N° Rack ───────────────────────
+  private defaultSort(a: ServeurDTO, b: ServeurDTO): number {
+    const dcA  = this.getDcName(a);
+    const dcB  = this.getDcName(b);
+    const cmpDc = dcA.localeCompare(dcB, 'fr', { sensitivity: 'base' });
+    if (cmpDc !== 0) return cmpDc;
 
-      if (rangeeId !== 'ALL') {
-        if (!rack || String(rack.rangeeId) !== rangeeId) return false;
-      }
-      if (salleId !== 'ALL' && (!rack || String(rack.salleId) !== salleId)) return false;
-      if (dcId !== 'ALL') {
-        if (!rack) return false;
-        const salle = this.salleMap().get(rack.salleId!);
-        if (!salle || String(salle.dataCenterId) !== dcId) return false;
-      }
-    }
-    return true;
+    const salleA = this.getSalleName(a);
+    const salleB = this.getSalleName(b);
+    const cmpSalle = salleA.localeCompare(salleB, 'fr', { sensitivity: 'base' });
+    if (cmpSalle !== 0) return cmpSalle;
+
+    const rangeeA = this.getRangeeName(a);
+    const rangeeB = this.getRangeeName(b);
+    const cmpRangee = rangeeA.localeCompare(rangeeB, 'fr', { sensitivity: 'base' });
+    if (cmpRangee !== 0) return cmpRangee;
+
+    const rackA = this.getRackForServeur(a)?.numeroRack ?? 0;
+    const rackB = this.getRackForServeur(b)?.numeroRack ?? 0;
+    return rackA - rackB;
+  }
+
+  // ── Pagination ────────────────────────────────────────────────────────────
+  displayedServeurs = computed(() => {
+    const page  = this.currentPage();
+    const size  = this.pageSize();
+    const start = (page - 1) * size;
+    return this.filteredServeurs().slice(start, start + size);
   });
 
-  if (col) {
-    result = [...result].sort((a, b) => {
-      let valA: any;
-      let valB: any;
+  pages = computed(() => {
+    const total   = this.totalPages();
+    const current = this.currentPage();
+    const pages: (number | '...')[] = [];
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('...');
+      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+    }
+    return pages;
+  });
 
-      switch (col) {
-        case 'nomServeur':       valA = a.nomServeur       ?? ''; valB = b.nomServeur       ?? ''; break;
-        case 'typeEquipement':   valA = a.typeEquipement   ?? ''; valB = b.typeEquipement   ?? ''; break;
-        case 'service':          valA = this.getServiceName(a) ?? ''; valB = this.getServiceName(b) ?? ''; break;
-        case 'dimensionU':       valA = a.dimensionU       ?? 0;  valB = b.dimensionU       ?? 0;  break;
-        case 'alimentation':     valA = a.alimentation     ?? ''; valB = b.alimentation     ?? ''; break;
-        case 'typeAlimentation': valA = a.typeAlimentation ?? ''; valB = b.typeAlimentation ?? ''; break;
-        case 'consommationKW':   valA = a.consommationKW   ?? 0;  valB = b.consommationKW   ?? 0;  break;
-        case 'fournisseur':      valA = a.fournisseur      ?? ''; valB = b.fournisseur      ?? ''; break;
-        case 'snFournisseur':    valA = a.snFournisseur    ?? ''; valB = b.snFournisseur    ?? ''; break;
-        case 'snAudit':          valA = a.snAudit          ?? ''; valB = b.snAudit          ?? ''; break;
-        case 'dateInstallation': valA = a.dateInstallation ?? ''; valB = b.dateInstallation ?? ''; break;
-        case 'datePowerOn':      valA = a.datePowerOn      ?? ''; valB = b.datePowerOn      ?? ''; break;
-        case 'datePowerOff':     valA = a.datePowerOff     ?? ''; valB = b.datePowerOff     ?? ''; break;
-        default: return 0;
-      }
-
-      if (typeof valA === 'string') {
-        const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
-        return dir === 'asc' ? cmp : -cmp;
-      }
-      return dir === 'asc' ? valA - valB : valB - valA;
-    });
+  onPageSizeChange(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
   }
 
-  return result;
-});
+  goToPage(page: number | '...'): void {
+    if (page === '...') return;
+    this.currentPage.set(page);
+  }
+
+  // ── Serveurs filtrés + triés ──────────────────────────────────────────────
+  filteredServeurs = computed(() => {
+    const term     = this.searchTerm().toLowerCase().trim();
+    const dcId     = this.selectedDcId();
+    const salleId  = this.selectedSalleId();
+    const rangeeId = this.selectedRangeeId();
+    const rackId   = this.selectedRackId();
+    const svcId    = this.selectedServiceId();
+    const col      = this.sortColumn();
+    const dir      = this.sortDirection();
+
+    let result = this.serveurs().filter(s => {
+      if (term) {
+        const hay = [s.nomServeur, s.fournisseur, s.snFournisseur, s.snAudit].join(' ').toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      if (svcId !== 'ALL' && String(s.serviceId) !== svcId) return false;
+      if (rackId !== 'ALL' && String(this.getRackIdForServeur(s)) !== rackId) return false;
+
+      if (salleId !== 'ALL' || rangeeId !== 'ALL' || dcId !== 'ALL') {
+        const sRackId = this.getRackIdForServeur(s);
+        const rack    = sRackId ? this.rackMap().get(sRackId) : null;
+
+        if (rangeeId !== 'ALL') {
+          if (!rack || String(rack.rangeeId) !== rangeeId) return false;
+        }
+        if (salleId !== 'ALL' && (!rack || String(rack.salleId) !== salleId)) return false;
+        if (dcId !== 'ALL') {
+          if (!rack) return false;
+          const salle = this.salleMap().get(rack.salleId!);
+          if (!salle || String(salle.dataCenterId) !== dcId) return false;
+        }
+      }
+      return true;
+    });
+
+    if (col) {
+      result = [...result].sort((a, b) => {
+        let valA: any;
+        let valB: any;
+
+        switch (col) {
+          case 'nomServeur':       valA = a.nomServeur       ?? ''; valB = b.nomServeur       ?? ''; break;
+          case 'typeEquipement':   valA = a.typeEquipement   ?? ''; valB = b.typeEquipement   ?? ''; break;
+          case 'service':          valA = this.getServiceName(a) ?? ''; valB = this.getServiceName(b) ?? ''; break;
+          case 'dimensionU':       valA = a.dimensionU       ?? 0;  valB = b.dimensionU       ?? 0;  break;
+          case 'alimentation':     valA = a.alimentation     ?? ''; valB = b.alimentation     ?? ''; break;
+          case 'typeAlimentation': valA = a.typeAlimentation ?? ''; valB = b.typeAlimentation ?? ''; break;
+          case 'consommationKW':   valA = a.consommationKW   ?? 0;  valB = b.consommationKW   ?? 0;  break;
+          case 'fournisseur':      valA = a.fournisseur      ?? ''; valB = b.fournisseur      ?? ''; break;
+          case 'snFournisseur':    valA = a.snFournisseur    ?? ''; valB = b.snFournisseur    ?? ''; break;
+          case 'snAudit':          valA = a.snAudit          ?? ''; valB = b.snAudit          ?? ''; break;
+          case 'dateInstallation': valA = a.dateInstallation ?? ''; valB = b.dateInstallation ?? ''; break;
+          case 'datePowerOn':      valA = a.datePowerOn      ?? ''; valB = b.datePowerOn      ?? ''; break;
+          case 'datePowerOff':     valA = a.datePowerOff     ?? ''; valB = b.datePowerOff     ?? ''; break;
+          case 'datacenter':  valA = this.getDcName(a);     valB = this.getDcName(b);     break;
+          case 'salle':       valA = this.getSalleName(a);  valB = this.getSalleName(b);  break;
+          case 'rangee':      valA = this.getRangeeName(a); valB = this.getRangeeName(b); break;
+          case 'numeroRack':  valA = this.getRackForServeur(a)?.numeroRack ?? 0; valB = this.getRackForServeur(b)?.numeroRack ?? 0; break;
+          case 'rack':        valA = this.getRackName(a);   valB = this.getRackName(b);   break;
+          default: return 0;
+        }
+
+        if (typeof valA === 'string') {
+          const cmp = valA.localeCompare(valB, 'fr', { sensitivity: 'base' });
+          return dir === 'asc' ? cmp : -cmp;
+        }
+        return dir === 'asc' ? valA - valB : valB - valA;
+      });
+    } else {
+      result = [...result].sort((a, b) => this.defaultSort(a, b));
+    }
+
+    return result;
+  });
 
   constructor(
     private readonly serveurSvc:  ServeurService,
@@ -308,12 +378,8 @@ goToPage(page: number | '...'): void {
     this.selectedRackId.set('ALL');
     this.currentPage.set(1);
   }
-  onRackChange(val: string):   void { this.selectedRackId.set(val);
-    this.currentPage.set(1);
-   }
-  onServiceFilterChange(val: string): void { this.selectedServiceId.set(val);
-    this.currentPage.set(1);
-   }
+  onRackChange(val: string):   void { this.selectedRackId.set(val); this.currentPage.set(1); }
+  onServiceFilterChange(val: string): void { this.selectedServiceId.set(val); this.currentPage.set(1); }
 
   // ── Helpers affichage ─────────────────────────────────────────────────────
   getServiceName(s: ServeurDTO): string | null {
@@ -381,32 +447,28 @@ goToPage(page: number | '...'): void {
     setTimeout(() => this.showNotification.set(false), 4000);
   }
 
-
-
   getTypeEquipementLabel(type: string): string {
-  const labels: Record<string, string> = {
-    SERVEUR:          'Serveur',
-    SWITCH:           'Switch',
-    FIREWALL:         'Firewall',
-    ROUTEUR:          'Routeur',
-    STOCKAGE:         'Stockage',
-    PDU_ALIMENTATION: 'PDU_Alim.',
-    BRASSAGE:         'Brassage',
-    PASSAGE_CABLE:    'Passage câble',
-    FAN:              'Fan',
-    RESERVE:          'Réservé',
-  };
-  return labels[type] ?? type;
-}
+    const labels: Record<string, string> = {
+      SERVEUR:          'Serveur',
+      SWITCH:           'Switch',
+      FIREWALL:         'Firewall',
+      ROUTEUR:          'Routeur',
+      STOCKAGE:         'Stockage',
+      PDU_ALIMENTATION: 'PDU_Alim.',
+      BRASSAGE:         'Brassage',
+      PASSAGE_CABLE:    'Passage câble',
+      FAN:              'Fan',
+      RESERVE:          'Réservé',
+    };
+    return labels[type] ?? type;
+  }
 
+  isAdmin  = () => this.perm.isAdmin();
+  isRespo  = () => this.perm.isRespo();
 
-
-isAdmin  = () => this.perm.isAdmin();
-isRespo  = () => this.perm.isRespo();
-
-canManageServeur(serveur: ServeurDTO): boolean {
-  const rackId = this.getRackIdForServeur(serveur);
-  const rack   = rackId ? this.rackMap().get(rackId) : null;
-  return this.perm.canManageInSalle(rack?.salleId, this.salles());
-}
+  canManageServeur(serveur: ServeurDTO): boolean {
+    const rackId = this.getRackIdForServeur(serveur);
+    const rack   = rackId ? this.rackMap().get(rackId) : null;
+    return this.perm.canManageInSalle(rack?.salleId, this.salles());
+  }
 }

@@ -202,23 +202,54 @@ export class SalleViewComponent implements OnInit, OnDestroy {
 }
 
   // ── Slots par rangée ─────────────────────────────────────
-  slotsForRangee(rangee: Rangee): (Rack | null | 'OUT')[] {
-    const max      = this.maxRackCount();
-    const capacity = rangee.nombreRack ?? (rangee.racks?.length ?? 0);
-    const slots: (Rack | null | 'OUT')[] = new Array(max).fill('OUT');
+  // ── Slots par rangée ─────────────────────────────────────
 
-    for (let pos = 1; pos <= capacity; pos++) {
-      slots[max - pos] = null;
-    }
+slotsForRangee(rangee: Rangee): (Rack | null | 'OUT')[] {
 
-    for (const rack of (rangee.racks ?? [])) {
-      const pos = rack.numeroRack;
-      if (pos != null && pos >= 1 && pos <= capacity) {
-        slots[max - pos] = rack;
-      }
-    }
-    return slots;
+  // On récupère le nombre maximum de racks parmi toutes les rangées
+  // Ça sert à avoir toutes les rangées de la même longueur (pour l'affichage en grille)
+  // Ex : rangée A = 5 racks, rangée B = 3 racks → max = 5
+  const max = this.maxRackCount();
+
+  // On récupère la capacité de CETTE rangée (combien de slots elle peut contenir)
+  // On prend nombreRack en priorité, sinon on compte les racks existants
+  const capacity = rangee.nombreRack ?? (rangee.racks?.length ?? 0);
+
+  // On crée un tableau de taille "max" entièrement rempli de 'OUT'
+  // 'OUT' = cette case est hors de la rangée (ne fait pas partie de sa capacité)
+  // Ex : max=5, capacity=3 → ['OUT', 'OUT', 'OUT', 'OUT', 'OUT']
+  const slots: (Rack | null | 'OUT')[] = new Array(max).fill('OUT');
+
+  // On marque les slots qui EXISTENT dans cette rangée (même s'ils sont vides)
+  // On part de la droite du tableau (pos=1 → index max-1, pos=2 → index max-2…)
+  // POURQUOI À L'ENVERS ? Pour afficher les racks de droite à gauche (position 1 = à droite)
+  // null = le slot existe mais aucun rack n'est installé dedans
+  // Ex : max=5, capacity=3 → ['OUT', 'OUT', null, null, null]
+  for (let pos = 1; pos <= capacity; pos++) {
+    slots[max - pos] = null;
   }
+
+  // On place chaque rack réel dans son slot correspondant
+  for (const rack of (rangee.racks ?? [])) {
+
+    const pos = rack.numeroRack; // La position du rack dans la rangée (ex: 1, 2, 3…)
+
+    // On vérifie que la position est valide (existe et est dans les bornes)
+    if (pos != null && pos >= 1 && pos <= capacity) {
+
+      // On place le rack à l'index correspondant (toujours inversé)
+      // Ex : pos=1 → slots[max-1] (dernier index = côté droit)
+      //      pos=2 → slots[max-2]
+      slots[max - pos] = rack;
+    }
+  }
+
+  // On retourne le tableau final avec 3 types de valeurs possibles :
+  // 'OUT' → hors rangée (case grisée/invisible dans l'affichage)
+  // null  → slot vide (emplacement libre dans la rangée)
+  // Rack  → rack installé avec toutes ses données
+  return slots;
+}
 
   getRackBg(rack: Rack): string {
     if (this.hoveredRackId() === rack.id) return this.getEtatBg(rack.etat);

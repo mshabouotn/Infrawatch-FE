@@ -1,13 +1,33 @@
 <div class="page-container">
   <header class="page-header">
     <div class="header-content">
-      <button (click)="cancel()" class="btn-back">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"/>
-        </svg>
-        Retour
-      </button>
-      <h1>{{ isEditMode() ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h1>
+
+      <!-- GAUCHE : bouton + titre -->
+      <div class="header-left-group">
+        <button (click)="cancel()" class="btn-back">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"/>
+          </svg>
+          Retour
+        </button>
+        <h1>{{ isEditMode() ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h1>
+      </div>
+
+      <!-- DROITE : salles assignées -->
+      @if (isEditMode() && user().role === 'RESPONSABLE' && sallesResponsable().length > 0) {
+        <div class="header-salles-info">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M10 3v18M3 9h18"/>
+          </svg>
+          <span class="salles-label">Salles assignées :</span>
+          @for (salle of sallesResponsable(); track salle.id; let last = $last) {
+            <span class="salle-pill">{{ salle.nomDataCenter }} › {{ salle.nomSalle }}</span>
+            @if (!last) { <span class="salle-sep-dot">·</span> }
+          }
+        </div>
+      }
+
     </div>
   </header>
 
@@ -57,9 +77,7 @@
               required
             />
             @if (emailError()) {
-              <div class="error-message">
-                ⚠️ {{ emailError() }}
-              </div>
+              <div class="error-message">⚠️ {{ emailError() }}</div>
             }
           </div>
 
@@ -95,15 +113,14 @@
               </button>
             </div>
             @if (passwordError()) {
-              <div class="error-message">
-                ⚠️ {{ passwordError() }}
-              </div>
+              <div class="error-message">⚠️ {{ passwordError() }}</div>
             }
             @if (isEditMode()) {
               <small class="hint">Laissez vide pour conserver le mot de passe actuel</small>
             }
           </div>
         </div>
+
         <div class="form-section">
           <h2>Paramètres du compte</h2>
 
@@ -120,11 +137,9 @@
               (change)="updateField('role', $any($event.target).value)"
               required
             >
-
               <option value="RESPONSABLE">Responsable de salle</option>
               <option value="VISITEUR">Visiteur</option>
-                <option value="ADMIN">Administrateur</option>
-
+              <option value="ADMIN">Administrateur</option>
             </select>
           </div>
 

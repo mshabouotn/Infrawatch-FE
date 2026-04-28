@@ -15,9 +15,9 @@ export interface SalleStatsDTO {
   tauxRacksOccupes: number;
   tauxRacksReserves: number;
   tauxRacksLibres: number;
- utotal: number;      // ← lowercase
-  uoccupes: number;    // ← lowercase
-  ureserves: number;   // ← lowercase
+ utotal: number;
+  uoccupes: number;
+  ureserves: number;
   ulibres: number;
   tauxUOccupes: number;
   tauxUReserves: number;
@@ -41,9 +41,9 @@ export interface DatacenterStatsDTO {
   tauxRacksOccupes: number;
   tauxRacksReserves: number;
   tauxRacksLibres: number;
-  utotal: number;      // ← lowercase
-  uoccupes: number;    // ← lowercase
-  ureserves: number;   // ← lowercase
+  utotal: number;
+  uoccupes: number;
+  ureserves: number;
   ulibres: number;
   tauxUOccupes: number;
   tauxUReserves: number;
@@ -62,9 +62,9 @@ export interface DashboardDTO {
   tauxRacksOccupes: number;
   tauxRacksReserves: number;
   tauxRacksLibres: number;
-   utotal: number;      // ← lowercase
-  uoccupes: number;    // ← lowercase
-  ureserves: number;   // ← lowercase
+   utotal: number;
+  uoccupes: number;
+  ureserves: number;
   ulibres: number;
   tauxUOccupes: number;
   tauxUReserves: number;
@@ -83,10 +83,10 @@ export interface RangeeStatsDTO {
   tauxRacksOccupes: number;
   tauxRacksReserves: number;
   tauxRacksLibres: number;
-  utotal: number;     // ← lowercase
-  uoccupes: number;  // ← lowercase
-  ureserves: number; // ← lowercase
-  ulibres: number;   // ← lowercase
+  utotal: number;
+  uoccupes: number;
+  ureserves: number;
+  ulibres: number;
   tauxUOccupes: number;
   tauxUReserves: number;
   tauxULibres: number;

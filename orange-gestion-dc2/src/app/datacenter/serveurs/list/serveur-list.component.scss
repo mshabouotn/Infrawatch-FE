@@ -106,48 +106,36 @@
 }
 
 // ============================================
-// BARRE DE FILTRES
+// BARRE DE FILTRES — tout sur une seule ligne
 // ============================================
 .filters-bar {
   flex-shrink: 0;
   background: #fafbfc;
   border-radius: 10px;
   border: 1px solid #e9ecef;
-  padding: 10px 14px;
+  padding: 8px 14px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: flex-end;
   gap: 8px;
+  flex-wrap: nowrap;
 }
 
-// Ligne 1 : recherche + bouton
 .filters-row-search {
+  flex: 1;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  min-width: 0;
 }
 
-// Ligne 2 : filtres + export — TOUT sur une seule ligne, ajustement dynamique
 .filters-row-selects {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  flex-wrap: nowrap;      // une seule ligne, pas de retour
-  overflow-x: auto;       // scroll horizontal si vraiment trop petit
-  scrollbar-width: none;  // cache la scrollbar horizontale
-  &::-webkit-scrollbar { display: none; }
-
-  // Le filtre "Service" prend l'espace restant pour coller l'export-group à droite
-  .service-filter {
-    flex: 1 1 auto;       // grandit pour remplir l'espace libre
-    min-width: 120px;
-    max-width: 220px;
-
-    select { width: 100%; }
-  }
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
-// Recherche
 .search-box {
   display: flex;
   align-items: center;
@@ -158,7 +146,9 @@
   padding: 6px 12px;
   transition: all 0.2s ease;
   flex: 1;
-  min-width: 220px;
+  min-width: 0;
+  height: 34px;
+  box-sizing: border-box;
 
   &:focus-within {
     border-color: #FF7900;
@@ -174,37 +164,15 @@
     font-size: 12px;
     font-weight: 500;
     outline: none;
+    min-width: 0;
     &::placeholder { color: #adb5bd; font-size: 12px; }
   }
 }
 
-// Bouton nouveau
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 16px;
-  background: linear-gradient(135deg, #FF7900, #FF5722);
-  color: white;
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 12px;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  flex-shrink: 0;
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(255, 87, 34, 0.3);
-  }
-}
-
-// Groupes de filtres — taille fixe, ne grandissent pas
 .filter-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   flex-shrink: 0;
 
   .filter-label {
@@ -225,6 +193,9 @@
     cursor: pointer;
     transition: all 0.2s ease;
     outline: none;
+    min-width: 120px;
+    height: 34px;
+    box-sizing: border-box;
 
     &:focus {
       border-color: #FF7900;
@@ -239,16 +210,13 @@
   }
 }
 
-// Groupe export — collé à droite, sans espace mort
 .export-group {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  margin-left: auto;  // pousse vers la droite en consommant l'espace libre résiduel
 }
 
-// Badge résultat
 .result-count-badge {
   display: inline-flex;
   align-items: center;
@@ -264,7 +232,6 @@
   box-sizing: border-box;
 }
 
-// Bouton export
 ::ng-deep app-export-excel {
   button, .export-btn {
     display: inline-flex;
@@ -292,21 +259,10 @@
   }
 }
 
-// ============================================
-// PAGE SIZE SELECTOR
-// ============================================
 .page-size-selector {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   height: 30px;
-
-  .page-size-label {
-    font-size: 11px;
-    color: #6c757d;
-    font-weight: 500;
-    white-space: nowrap;
-  }
 
   select {
     padding: 4px 20px 4px 8px;
@@ -318,13 +274,46 @@
     background: white;
     cursor: pointer;
     outline: none;
-    transition: border-color 0.2s;
     height: 30px;
     box-sizing: border-box;
+    min-width: 0;
 
     &:focus {
       border-color: #FF7900;
       box-shadow: 0 0 0 2px rgba(255, 121, 0, 0.1);
+    }
+  }
+}
+
+// ============================================
+// FAB — bouton flottant en bas à droite
+// ============================================
+.fab-container {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  z-index: 1000;
+
+  .btn-primary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #FF7900, #FF5722);
+    color: white;
+    border-radius: 40px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    box-shadow: 0 4px 12px rgba(255, 87, 34, 0.4);
+    transition: all 0.3s ease;
+    white-space: nowrap;
+
+    svg { width: 18px; height: 18px; }
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 87, 34, 0.5);
     }
   }
 }
@@ -346,13 +335,6 @@
   svg { margin-bottom: 16px; color: #FF7900; }
   h2 { font-size: 18px; color: #FF5722; margin-bottom: 6px; font-weight: 700; }
   p { color: #FF7900; font-size: 13px; margin-bottom: 20px; font-weight: 500; }
-
-  .btn-primary {
-    padding: 9px 22px;
-    border-radius: 30px;
-    font-size: 13px;
-    box-shadow: 0 4px 12px rgba(255, 87, 34, 0.3);
-  }
 }
 
 // ============================================
@@ -366,9 +348,6 @@
   gap: 8px;
 }
 
-// ============================================
-// TABLEAU
-// ============================================
 .table-container {
   flex: 1;
   min-height: 0;
@@ -395,8 +374,6 @@
     position: sticky;
     top: 0;
     z-index: 10;
-
-    tr { background: linear-gradient(135deg, #2c3e50, #34495e); }
 
     th {
       padding: 10px 8px;
@@ -427,7 +404,8 @@
         color: #2c3e50;
         font-size: 11px;
         font-weight: 500;
-        white-space: nowrap;
+        white-space: normal;
+        word-break: break-word;
       }
     }
   }
@@ -443,6 +421,15 @@
   background-clip: text;
   color: transparent;
   font-size: 12px;
+  display: block;
+  word-break: break-word;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.name-cell {
+  max-width: 250px;
+  min-width: 120px;
 }
 
 .service-badge {
@@ -465,12 +452,6 @@
   min-width: 38px;
 }
 
-.mono-cell {
-  font-family: monospace;
-  font-size: 10px;
-  color: #2c3e50;
-}
-
 .na {
   color: #adb5bd;
   font-style: italic;
@@ -491,8 +472,8 @@
 
 .upos-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
   justify-items: center;
   margin: 0 auto;
 }
@@ -620,19 +601,22 @@
 }
 
 // ============================================
-// PAGINATION
+// PAGINATION — numéros centrés
 // ============================================
 .pagination-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;  // ← centré
   flex-shrink: 0;
   padding: 6px 2px 2px;
   flex-wrap: wrap;
   gap: 8px;
+  position: relative;
 }
 
 .pagination-info {
+  position: absolute;
+  left: 0;
   font-size: 11px;
   color: #6c757d;
   font-weight: 500;
@@ -857,40 +841,62 @@
 // ============================================
 // RESPONSIVE
 // ============================================
-@media (max-width: 992px) {
-  .filters-row-selects {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-  .service-filter {
-    flex: 1 1 auto;
-    max-width: none;
-  }
-  .export-group {
-    margin-left: auto;
-  }
+@media (max-width: 1200px) {
+  .filters-bar { flex-wrap: wrap; }
+  .filters-row-search { flex: 1 1 100%; }
+  .filters-row-selects { flex-wrap: wrap; }
 }
 
 @media (max-width: 768px) {
   .page-container { padding: 8px; gap: 8px; }
-
-  .filters-row-search { flex-direction: column; align-items: stretch; gap: 8px; }
+  .filters-bar { flex-wrap: wrap; }
+  .filters-row-search { flex: 1 1 100%; }
   .search-box { width: 100%; }
-  .btn-primary { justify-content: center; }
-
-  .filters-row-selects {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-  .filter-group { flex-shrink: 1; }
-  .service-filter { flex: 1 1 100%; max-width: none; }
-  .filter-group select { width: 100%; }
-  .export-group { justify-content: space-between; margin-left: 0; width: 100%; }
-
+  .filters-row-selects { flex-wrap: wrap; }
+  .filter-group select { min-width: 100px; }
+  .export-group { width: 100%; justify-content: space-between; }
   .upos-grid { grid-template-columns: repeat(3, 1fr); }
-  .actions-cell { gap: 6px; }
+  .pagination-bar { position: static; }
+  .pagination-info { position: static; }
+  .fab-container { bottom: 20px; right: 20px; }
 }
 
 @media (max-width: 480px) {
   .upos-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+
+// ============================================
+// FAB — bouton flottant en bas à droite
+// ============================================
+.fab-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #FF7900, #FF5722);
+  color: white;
+  border-radius: 40px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(255, 87, 34, 0.45);
+  transition: all 0.25s ease;
+  white-space: nowrap;
+
+  svg { flex-shrink: 0; }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 87, 34, 0.55);
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: 0 3px 10px rgba(255, 87, 34, 0.4);
+  }
 }

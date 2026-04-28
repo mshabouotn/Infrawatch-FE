@@ -10,10 +10,10 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 
   .header-content {
-    max-width: 900px;
-    margin: 0 auto;
+    width: 100%;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 1.5rem;
   }
 
@@ -30,6 +30,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    flex-shrink: 0;
 
     &:hover {
       background: rgba(255, 255, 255, 0.15);
@@ -41,7 +42,53 @@
     font-size: 1.75rem;
     font-weight: 800;
     margin: 0;
+    white-space: nowrap;
   }
+}
+
+// Groupe gauche : bouton + titre collés ensemble
+.header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-shrink: 0;
+}
+
+// Groupe droite : salles poussées à droite
+.header-salles-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+
+  svg {
+    color: rgba(255, 255, 255, 0.6);
+    flex-shrink: 0;
+  }
+}
+
+.salles-label {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.salle-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 121, 0, 0.25);
+  color: #ffb066;
+  border: 1px solid rgba(255, 121, 0, 0.4);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.salle-sep-dot {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 0.75rem;
 }
 
 .content {
@@ -88,7 +135,6 @@
   padding: 2rem;
   border-bottom: 1px solid #f0f0f0;
 
-
   &:last-of-type {
     border-bottom: none;
   }
@@ -115,13 +161,13 @@
 .form-group {
   margin-bottom: 1.5rem;
   max-width: 800px;
-.password-wrapper {
-    position: relative;
 
+  .password-wrapper {
+    position: relative;
 
     input {
       padding-right: 3rem;
-       box-sizing: border-box;
+      box-sizing: border-box;
     }
   }
 
@@ -139,14 +185,8 @@
     display: flex;
     align-items: center;
 
-
-    &:hover {
-      color: #FF7900;
-    }
+    &:hover { color: #FF7900; }
   }
-
-
-
 
   label {
     display: flex;
@@ -157,13 +197,8 @@
     color: #374151;
     font-size: 0.9375rem;
 
-    svg {
-      color: #FF7900;
-    }
-
-    .required {
-      color: #ef4444;
-    }
+    svg { color: #FF7900; }
+    .required { color: #ef4444; }
   }
 
   input, select {
@@ -177,9 +212,6 @@
     font-family: inherit;
     box-sizing: border-box;
 
-
-
-
     &:focus {
       outline: none;
       border-color: #FF7900;
@@ -187,15 +219,10 @@
       box-shadow: 0 0 0 4px rgba(255, 121, 0, 0.1);
     }
 
-    &::placeholder {
-      color: #9ca3af;
-    }
+    &::placeholder { color: #9ca3af; }
   }
 
-  select {
-    cursor: pointer;
-
-  }
+  select { cursor: pointer; }
 
   .hint {
     display: block;
@@ -223,8 +250,6 @@
   margin-bottom: 1.5rem;
   max-width: 800px;
 
-
-
   .checkbox-label {
     display: flex;
     align-items: center;
@@ -232,50 +257,43 @@
     cursor: pointer;
     position: relative;
 
-
-
     input[type="checkbox"] {
       position: absolute;
       opacity: 0;
       width: 0;
       height: 0;
 
-
       &:checked + .checkbox-custom {
         background: linear-gradient(135deg, #FF7900 0%, #e66d00 100%);
         border-color: #FF7900;
 
-        &::after {
-          opacity: 1;
-          transform: scale(1);
-        }
+        &::after { opacity: 1; transform: scale(1); }
       }
     }
 
     .checkbox-custom {
-       width: 24px;
-  height: 24px;
-  border: 2px solid #d1d5db;
-  border-radius: 6px;
-  background: white;
-  position: relative;
-  transition: all 0.3s ease;
-  flex-shrink: 0;
-
+      width: 24px;
+      height: 24px;
+      border: 2px solid #d1d5db;
+      border-radius: 6px;
+      background: white;
+      position: relative;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
 
       &::after {
-       content: '✓';
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 14px;
-    font-weight: bold;
-    opacity: 0;
-    transform: scale(0);
-    transition: all 0.2s ease;
+        content: '✓';
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        opacity: 0;
+        transform: scale(0);
+        transition: all 0.2s ease;
       }
     }
 
@@ -286,9 +304,7 @@
       font-weight: 600;
       color: #374151;
 
-      svg {
-        color: #FF7900;
-      }
+      svg { color: #FF7900; }
     }
   }
 
@@ -331,10 +347,7 @@
       box-shadow: 0 6px 16px rgba(255, 121, 0, 0.4);
     }
 
-    &:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-    }
+    &:disabled { opacity: 0.7; cursor: not-allowed; }
 
     .spinner {
       width: 18px;
@@ -356,56 +369,48 @@
       border-color: #d1d5db;
     }
 
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
   }
 }
 
 @media (max-width: 768px) {
   .page-header .header-content {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
     gap: 1rem;
   }
 
-  .form-section {
-    padding: 1.5rem;
+  .header-left-group {
+    flex-wrap: wrap;
   }
+
+  .header-salles-info {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  h1 { white-space: normal !important; }
+
+  .form-section { padding: 1.5rem; }
 
   .form-actions {
     flex-direction: column-reverse;
     padding: 1.5rem;
 
-    .btn {
-      width: 100%;
-      justify-content: center;
-    }
+    .btn { width: 100%; justify-content: center; }
   }
 }
 
-
-
-  /* Chrome / Edge */
 input[type="password"]::-webkit-credentials-auto-fill-button,
 input[type="password"]::-webkit-contacts-auto-fill-button,
 input[type="password"]::-webkit-textfield-decoration-container {
   display: none !important;
 }
 
-/* Edge (nouveau) */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none !important;
 }
 
-/* Firefox */
 input[type="password"] {
   appearance: textfield;
 }
-
-
-
-
-

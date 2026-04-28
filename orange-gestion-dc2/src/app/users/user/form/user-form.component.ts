@@ -5,6 +5,8 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { UserService } from '../../services/user.service';
 import { User } from '../../user.model';
 import { AuthService } from '../../../auth/services/auth.service';
+import { SalleService } from '../../../datacenter/services/salle.service';
+import { Salle } from '../../../datacenter/models/salle.model';
 
 
 @Component({
@@ -19,6 +21,7 @@ export class UserFormComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private authService = inject(AuthService);
+  private salleService = inject(SalleService);
 
 
   userId = signal<number | null>(null);
@@ -27,6 +30,7 @@ export class UserFormComponent implements OnInit {
   submitLoading = signal(false);
   showPassword = signal(false);
   oldRole = signal<'ADMIN' | 'RESPONSABLE' | 'VISITEUR' | null>(null);
+   sallesResponsable = signal<Salle[]>([]);
 
 
   togglePasswordVisibility(): void {
@@ -93,15 +97,31 @@ resetForm(): void {
     this.loading.set(true);
     this.userService.findById(id).subscribe({
       next: (data) => {
-        this.oldRole.set(data.role); //  ancien rôle sauvegardé
+        this.oldRole.set(data.role);
         this.user.set({ ...data, password: '' });
         this.loading.set(false);
+
+        if (data.role === 'RESPONSABLE') {
+          this.loadSallesOfUser(id);
+        }
       },
       error: () => {
         this.loading.set(false);
         alert('Erreur lors du chargement de l\'utilisateur');
         this.router.navigate(['/users']);
       }
+    });
+  }
+
+  private loadSallesOfUser(userId: number): void {
+    this.salleService.findAll().subscribe({
+      next: (salles) => {
+        const siennes = salles.filter(s =>
+          s.responsables?.some(r => r.id === userId)
+        );
+        this.sallesResponsable.set(siennes);
+      },
+      error: (err) => console.error('Erreur chargement salles:', err)
     });
   }
 
