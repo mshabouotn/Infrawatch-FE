@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MessageBubbleComponent } from './Messagebubble.component';
 import { PlacementFormComponent } from './Placementform.component';
 import { ChatMode, PlacementRequest } from './Chat.models';
-import { ChatStateService } from './Chatstate.service';
+import { ChatStateService } from './Chat.service';
 
 @Component({
   selector: 'app-chat-shell',
@@ -29,7 +29,7 @@ import { ChatStateService } from './Chatstate.service';
           </div>
         </div>
 
-        <div class="sidebar-section">
+        <!--<div class="sidebar-section">
           <div class="section-label">Mode</div>
           <div class="mode-list">
             <button *ngFor="let m of modes" class="mode-btn"
@@ -39,7 +39,7 @@ import { ChatStateService } from './Chatstate.service';
               {{ m.label }}
             </button>
           </div>
-        </div>
+        </div>-->
 
         <div class="sidebar-section">
           <div class="section-label">Actions rapides</div>
@@ -49,12 +49,12 @@ import { ChatStateService } from './Chatstate.service';
             </svg>
             Placer un serveur
           </button>
-          <button class="quick-btn" (click)="sendQuick('Combien de U libres reste-t-il en moyenne dans les racks ?')">
+          <!--<button class="quick-btn" (click)="sendQuick('Combien de U libres reste-t-il en moyenne dans les racks ?')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
             Capacité restante
-          </button>
+          </button>-->
           <button class="quick-btn" (click)="sendQuick('Quels racks ont le taux d occupation le plus élevé ?')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M18 20V10M12 20V4M6 20v-6"/>
@@ -87,10 +87,10 @@ import { ChatStateService } from './Chatstate.service';
           <div class="topbar-left">
             <div class="status-dot"></div>
             <span class="topbar-title">Assistant IA</span>
-            <div class="mode-chip">{{ getModeLabel(currentMode()) }}</div>
+            <!--<div class="mode-chip">{{ getModeLabel(currentMode()) }}</div>-->
           </div>
           <div class="topbar-right">
-            <span class="model-tag">Ollama · Llama 3</span>
+            <span class="model-tag">Ollama · Llama 3.2</span>
           </div>
         </div>
 
@@ -125,7 +125,7 @@ import { ChatStateService } from './Chatstate.service';
               </svg>
             </button>
           </div>
-          <div class="input-hint">Entrée pour envoyer · Maj+Entrée pour nouvelle ligne</div>
+          <div class="input-hint">Entrée pour envoyer </div>
         </div>
       </main>
     </div>
@@ -213,17 +213,12 @@ export class ChatShellComponent implements AfterViewChecked {
 
   readonly messages = this.state.messages;
   readonly loading = this.state.loading;
-  readonly currentMode = this.state.mode;
+
   readonly showPlacementForm = this.state.showPlacementForm;
 
   inputText = '';
 
-  modes = [
-    { key: 'GENERAL' as ChatMode, label: 'Général', color: '#00a366' },
-    { key: 'PLACEMENT' as ChatMode, label: 'Placement', color: '#ff7f00' },
-    { key: 'PREDICTION' as ChatMode, label: 'Prédiction', color: '#0066cc' },
-    { key: 'DIAGNOSTIC' as ChatMode, label: 'Diagnostic', color: '#cc3300' },
-  ];
+
 
   ngAfterViewChecked() {
     try {
@@ -233,8 +228,8 @@ export class ChatShellComponent implements AfterViewChecked {
   }
 
   trackMsg(_: number, m: any) { return m.id; }
-  setMode(mode: ChatMode) { this.state.setMode(mode); }
-  getModeLabel(mode: ChatMode) { return this.modes.find(m => m.key === mode)?.label ?? mode; }
+
+
 
   send() {
     if (!this.inputText.trim() || this.loading()) return;

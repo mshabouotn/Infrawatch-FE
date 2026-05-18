@@ -2,7 +2,7 @@
 
 @if(isAdmin() || isRespo()) {
   <div class="fab-container">
-    <a class="btn" routerLink="/racks/new">Nouvelle rack</a>
+    <a class="btn" routerLink="/racks/new">Nouveau rack</a>
     <a class="btn" routerLink="/rangees/new">Nouvelle Rangée</a>
   </div>
 }
@@ -163,12 +163,12 @@
                 (mouseleave)="onRackMouseLeave()"
                 (click)="openUModal(slot, $event)"
               >
-                <!-- ✅ Affiche le nom du rack (pas le service) -->
+                <!-- Affiche le nom du rack (pas le service) -->
                 <span class="rack-slot__label">
                   {{ slot.nomRack ?? ('Rack ' + slot.numeroRack) }}
                 </span>
 
-                <!-- ✅ Bulle tooltip au hover avec nom de service -->
+                <!--  Bulle tooltip au hover avec nom de service -->
                 <div class="rack-tooltip">
                   <div class="rack-tooltip__header" [attr.data-etat]="slot.etat">
                     <svg *ngIf="slot.etat === 'LIBRE'" width="12" height="12" viewBox="0 0 12 12">
@@ -186,7 +186,7 @@
 
 
 
-                    <!-- ✅ Service affiché dans la bulle avec couleur -->
+                    <!--  Service affiché dans la bulle avec couleur -->
                     <span *ngIf="slot.nomService">
                       <strong>📦 Service :</strong>
                       <span

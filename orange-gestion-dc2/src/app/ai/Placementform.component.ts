@@ -48,7 +48,7 @@ import { PlacementRequest } from './Chat.models';
               <input type="text" [(ngModel)]="req.nomService" placeholder="ex: VoIP, DNS, ERP..." />
             </div>
             <div class="field field-sm">
-              <label>Consommation (kW) <span class="req">*</span></label>
+              <label>Consom (kW) <span class="req">*</span></label>
               <input type="number" [(ngModel)]="req.consommationKW" min="0" step="0.1" placeholder="0.5" />
             </div>
           </div>
@@ -87,39 +87,39 @@ import { PlacementRequest } from './Chat.models';
                 <line x1="8" y1="21" x2="16" y2="21"/>
                 <line x1="12" y1="17" x2="12" y2="21"/>
               </svg>
-              Dimensions physiques du rack souhaité (optionnelles, en mètres)
+              Dimensions physiques du rack souhaité (optionnelles, en cm)
             </div>
             <div class="form-row">
               <div class="field">
-                <label>Largeur (m)</label>
+                <label>Largeur (cm)</label>
                 <input
                   type="number"
                   [(ngModel)]="req.largeurRackM"
                   min="0"
                   step="0.01"
-                  placeholder="ex: 0.60"
+                  placeholder="ex:220"
                 />
               </div>
               <div class="field">
-                <label>Profondeur (m)</label>
+                <label>Profondeur (cm)</label>
                 <input
                   type="number"
                   [(ngModel)]="req.profondeurRackM"
                   min="0"
                   step="0.01"
-                  placeholder="ex: 0.80"
+                  placeholder="ex: 60"
                 />
               </div>
-              <div class="field">
-                <label>Hauteur (m)</label>
+              <!--<div class="field">
+                <label>Hauteur (cm)</label>
                 <input
                   type="number"
                   [(ngModel)]="req.hauteurRackM"
                   min="0"
                   step="0.01"
-                  placeholder="ex: 1.00"
+                  placeholder="ex: 80"
                 />
-              </div>
+              </div>-->
             </div>
           </div>
 

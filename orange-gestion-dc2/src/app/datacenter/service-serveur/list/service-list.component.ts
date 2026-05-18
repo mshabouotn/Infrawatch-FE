@@ -146,9 +146,5 @@ export class ServiceListComponent implements OnInit {
     this.notificationTimeout = setTimeout(() => this.hideNotification(), 5000);
   }
 
-   isRespo(): boolean {
-    const role = this.authService.getRole();
-    console.log('Rôle utilisateur:', role); // Pour déboguer
-    return role === 'RESPONSABLE';
-  }
+  
 }

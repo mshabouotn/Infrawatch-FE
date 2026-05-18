@@ -19,13 +19,6 @@ export class ChatStateService {
       id: 'welcome',
       role: 'assistant',
       content: `Bonjour ! Je suis **DCIA** — Data Center Intelligence Assistant d'Orange Tunisie.
-
-Je peux vous aider à :
-- Répondre à vos questions sur l'infrastructure data center
-- **Recommander un emplacement optimal** pour un nouveau serveur
-- Analyser des tendances et faire des prédictions
-- Diagnostiquer des problèmes de capacité
-
 Comment puis-je vous aider ?`,
       timestamp: new Date()
     });
@@ -70,11 +63,19 @@ Comment puis-je vous aider ?`,
 
     this.api.sendChat({ question: text, mode: this.mode() }).subscribe({
       next: (res) => {
-        this.updateLastAssistantMessage({ content: res.response, isStreaming: false });
+        this.updateLastAssistantMessage({
+          content: res.response,
+          isStreaming: false,
+          timestamp: new Date()  // ← heure réelle de réception
+        });
         this.loading.set(false);
       },
       error: (err) => {
-        this.updateLastAssistantMessage({ content: `Erreur : *${err.message}*`, isStreaming: false });
+        this.updateLastAssistantMessage({
+          content: `Erreur : *${err.message}*`,
+          isStreaming: false,
+          timestamp: new Date()  // ← idem
+        });
         this.loading.set(false);
       }
     });

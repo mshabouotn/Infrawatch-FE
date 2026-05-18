@@ -36,7 +36,9 @@ import { PlacementResultComponent } from './Placementresult.component';
           <app-placement-result *ngIf="msg.placementResult" [result]="msg.placementResult" />
         </div>
 
-        <div class="msg-time">{{ msg.timestamp | date:'HH:mm' }}</div>
+        <div class="msg-time">
+  {{ msg.isStreaming ? 'En cours...' : (msg.timestamp | date:'HH:mm') }}
+</div>
       </div>
 
       <!-- Avatar user -->
@@ -96,6 +98,8 @@ import { PlacementResultComponent } from './Placementresult.component';
 })
 export class MessageBubbleComponent {
   @Input() msg!: ChatMessage;
+
+
 
   formatContent(text: string): string {
     return text

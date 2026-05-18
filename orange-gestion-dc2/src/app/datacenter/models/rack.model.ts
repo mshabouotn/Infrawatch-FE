@@ -19,8 +19,7 @@ export interface Rack {
   dateInstallation?: string;
   fournisseur?: string;
   rangeeId?: number;
-  etat?: EtatRack; // Nouveau champ
-  // Relations enrichies (depuis le backend)
+  etat?: EtatRack; 
   nomRangee?: string;
   nomSalle?: string;
   nomDataCenter?: string;
