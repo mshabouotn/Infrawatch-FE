@@ -15,7 +15,8 @@
       Retour
     </button>
     <h1>{{ isEditMode() ? 'Modifier le serveur' : 'Nouveau serveur' }}</h1>
-    <ng-container *ngIf="isEditMode()">
+    <!-- Bouton Supprimer masqué pour RESPONSABLE_ENVIRONNEMENT -->
+    <ng-container *ngIf="isEditMode() && !isPduOnlyMode()">
       <button (click)="confirmDelete()" class="btn-icon-danger" title="Supprimer" [disabled]="deleteLoading()">
         <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"/>
@@ -31,6 +32,15 @@
     </div>
 
     <ng-container *ngIf="!loading()">
+
+      <!-- Bandeau d'info pour RESPONSABLE_ENVIRONNEMENT -->
+      <div *ngIf="isPduOnlyMode()" class="info-message" style="margin-bottom: 16px;">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"/>
+        </svg>
+        <span>Vous pouvez uniquement consulter la connexion PDU de ce serveur. Les autres champs sont en lecture seule.</span>
+      </div>
+
       <div class="form-layout">
 
         <!-- ══════════════════════════════════════════════════════════════════
@@ -156,7 +166,8 @@
                 <label for="dc-select">Data Center</label>
                 <select id="dc-select"
                         [ngModel]="selectedDcId()"
-                        (ngModelChange)="selectedDcId.set($event); onDcChange()">
+                        (ngModelChange)="selectedDcId.set($event); onDcChange()"
+                        [disabled]="isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner un data center --</option>
                   <option *ngFor="let dc of datacenters()" [ngValue]="dc.id">{{ dc.nomDC }}</option>
                 </select>
@@ -167,7 +178,7 @@
                 <select id="salle-select"
                         [ngModel]="selectedSalleId()"
                         (ngModelChange)="selectedSalleId.set($event); onSalleChange()"
-                        [disabled]="!selectedDcId()">
+                        [disabled]="!selectedDcId() || isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner une salle --</option>
                   <option *ngFor="let s of filteredSalles()" [ngValue]="s.id">{{ s.nomSalle }}</option>
                 </select>
@@ -180,7 +191,7 @@
                 <select id="rangee-select"
                         [ngModel]="selectedRangeeId()"
                         (ngModelChange)="selectedRangeeId.set($event); onRangeeChange()"
-                        [disabled]="!selectedSalleId()">
+                        [disabled]="!selectedSalleId() || isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner une rangée --</option>
                   <option *ngFor="let r of filteredRangees()" [ngValue]="r.id">Rangée {{ r.nom }}</option>
                 </select>
@@ -191,7 +202,7 @@
                 <select id="rack-select"
                         [ngModel]="selectedRackId()"
                         (ngModelChange)="selectedRackId.set($event); onRackChange()"
-                        [disabled]="!selectedRangeeId()">
+                        [disabled]="!selectedRangeeId() || isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner un rack --</option>
                   <option *ngFor="let r of filteredRacks()" [ngValue]="r.id">{{ r.nomRack || 'Rack #' + r.id }}</option>
                 </select>
@@ -205,7 +216,7 @@
                        [value]="serveur().dimensionU ?? ''"
                        (input)="onDimensionUChange($any($event.target).value)"
                        placeholder="Ex: 2U"
-                       [disabled]="!selectedRackId()" />
+                       [disabled]="!selectedRackId() || isPduOnlyMode()" />
                 <span class="hint-text" *ngIf="!selectedRackId()">Sélectionnez d'abord un rack</span>
               </div>
 
@@ -215,7 +226,8 @@
                 <ng-container *ngIf="selectedRackId() && serveur().dimensionU && !loadingPositions() && availableSlots().length > 0">
                   <select id="u-select"
                           [ngModel]="selectedUStart()"
-                          (ngModelChange)="selectedUStart.set($event)">
+                          (ngModelChange)="selectedUStart.set($event)"
+                          [disabled]="isPduOnlyMode()">
                     <option [ngValue]="null">-- Choisir la position de départ --</option>
                     <option *ngFor="let slot of availableSlots()" [ngValue]="slot.start">{{ slot.label }}</option>
                   </select>
@@ -256,7 +268,8 @@
                   <label class="radio-option" [class.active]="installationType() === 'INSTALLED'">
                     <input type="radio" name="installType" value="INSTALLED"
                            [checked]="installationType() === 'INSTALLED'"
-                           (change)="onInstallationTypeChange('INSTALLED')" />
+                           (change)="onInstallationTypeChange('INSTALLED')"
+                           [disabled]="isPduOnlyMode()" />
                     <div class="radio-content">
                       <span class="radio-title">Equipement installé</span>
                       <span class="radio-desc">Physiquement installé — Equipement requis</span>
@@ -265,7 +278,8 @@
                   <label class="radio-option" [class.active]="installationType() === 'RESERVED'">
                     <input type="radio" name="installType" value="RESERVED"
                            [checked]="installationType() === 'RESERVED'"
-                           (change)="onInstallationTypeChange('RESERVED')" />
+                           (change)="onInstallationTypeChange('RESERVED')"
+                           [disabled]="isPduOnlyMode()" />
                     <div class="radio-content">
                       <span class="radio-title">Place réservée</span>
                       <span class="radio-desc">Espace réservé pour un équipement</span>
@@ -292,14 +306,16 @@
                 <input id="nom-serveur" type="text"
                        [value]="serveur().nomServeur ?? ''"
                        (input)="updateField('nomServeur', $any($event.target).value)"
-                       placeholder="Ex: SRV-PROD-01" />
+                       placeholder="Ex: SRV-PROD-01"
+                       [disabled]="isPduOnlyMode()" />
               </div>
 
               <div class="form-group">
                 <label for="type-equip">Type d'équipement <span class="required">*</span></label>
                 <select id="type-equip"
                         [ngModel]="serveur().typeEquipement ?? null"
-                        (ngModelChange)="updateField('typeEquipement', $event || undefined)">
+                        (ngModelChange)="updateField('typeEquipement', $event || undefined)"
+                        [disabled]="isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner un type --</option>
                   <option *ngFor="let opt of typeEquipementOptions" [ngValue]="opt.value">{{ opt.label }}</option>
                 </select>
@@ -314,7 +330,8 @@
                 <input id="fournisseur" type="text"
                        [value]="serveur().fournisseur ?? ''"
                        (input)="updateField('fournisseur', $any($event.target).value)"
-                       placeholder="Ex: Dell, HP, Supermicro" />
+                       placeholder="Ex: Dell, HP, Supermicro"
+                       [disabled]="isPduOnlyMode()" />
               </div>
 
               <!-- ✅ Service toujours obligatoire -->
@@ -322,7 +339,8 @@
                 <label for="service-select">Service <span class="required">*</span></label>
                 <select id="service-select"
                         [ngModel]="selectedServiceId()"
-                        (ngModelChange)="selectedServiceId.set($event); onServiceChange()">
+                        (ngModelChange)="selectedServiceId.set($event); onServiceChange()"
+                        [disabled]="isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner un service --</option>
                   <option *ngFor="let svc of services()" [ngValue]="svc.id">{{ svc.nomService }}</option>
                 </select>
@@ -342,13 +360,15 @@
                 <label for="date-install">Date d'installation</label>
                 <input id="date-install" type="date"
                        [value]="serveur().dateInstallation ?? ''"
-                       (change)="updateField('dateInstallation', $any($event.target).value)" />
+                       (change)="updateField('dateInstallation', $any($event.target).value)"
+                       [disabled]="isPduOnlyMode()" />
               </div>
               <div class="form-group">
                 <label for="date-on">Date power on</label>
                 <input id="date-on" type="date"
                        [value]="serveur().datePowerOn ?? ''"
-                       (change)="updateField('datePowerOn', $any($event.target).value)" />
+                       (change)="updateField('datePowerOn', $any($event.target).value)"
+                       [disabled]="isPduOnlyMode()" />
               </div>
             </div>
 
@@ -358,15 +378,17 @@
                 <label for="date-off">Date power off</label>
                 <input id="date-off" type="date"
                        [value]="serveur().datePowerOff ?? ''"
-                       (change)="updateField('datePowerOff', $any($event.target).value)" />
+                       (change)="updateField('datePowerOff', $any($event.target).value)"
+                       [disabled]="isPduOnlyMode()" />
               </div>
               <div class="form-group">
-                <label for="conso">Consommation (kW)</label>
-                <input id="conso" type="number" step="0.01" min="0"
-                       [value]="serveur().consommationKW ?? ''"
-                       (input)="updateField('consommationKW', parseNullableNumber($any($event.target).value))"
-                       placeholder="Ex: 1.25" />
-              </div>
+  <label for="conso">Consommation (W)</label>
+  <input id="conso" type="number" step="0.01" min="0"
+         [value]="serveur().consommationKW ?? ''"
+         (input)="onConsommationChange($any($event.target).value)"
+         placeholder="Ex: 1.25"
+         [disabled]="isPduOnlyMode()" />
+</div>
             </div>
           </div>
 
@@ -384,7 +406,8 @@
                 <label for="alim">Alimentation</label>
                 <select id="alim"
                         [ngModel]="serveur().alimentation ?? null"
-                        (ngModelChange)="updateField('alimentation', $event || undefined)">
+                        (ngModelChange)="updateField('alimentation', $event || undefined)"
+                        [disabled]="isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner --</option>
                   <option *ngFor="let opt of alimentationOptions" [ngValue]="opt.value">{{ opt.label }}</option>
                 </select>
@@ -394,7 +417,8 @@
                 <label for="type-alim">Type alimentation</label>
                 <select id="type-alim"
                         [ngModel]="serveur().typeAlimentation ?? null"
-                        (ngModelChange)="updateField('typeAlimentation', $event || undefined)">
+                        (ngModelChange)="updateField('typeAlimentation', $event || undefined)"
+                        [disabled]="isPduOnlyMode()">
                   <option [ngValue]="null">-- Sélectionner --</option>
                   <option *ngFor="let opt of typeAlimentationOptions" [ngValue]="opt.value">{{ opt.label }}</option>
                 </select>
@@ -407,17 +431,172 @@
                 <input id="sn-fourn" type="text"
                        [value]="serveur().snFournisseur ?? ''"
                        (input)="updateField('snFournisseur', $any($event.target).value)"
-                       placeholder="Serial fournisseur" />
+                       placeholder="Serial fournisseur"
+                       [disabled]="isPduOnlyMode()" />
               </div>
               <div class="form-group">
                 <label for="sn-audit">SN audit</label>
                 <input id="sn-audit" type="text"
                        [value]="serveur().snAudit ?? ''"
                        (input)="updateField('snAudit', $any($event.target).value)"
-                       placeholder="Serial audit" />
+                       placeholder="Serial audit"
+                       [disabled]="isPduOnlyMode()" />
               </div>
             </div>
           </div>
+
+
+          <!-- CARD 4 — CONNEXION PDU (toujours pleinement active, y compris pour RESPONSABLE_ENVIRONNEMENT) -->
+<div class="form-card" *ngIf="showPduSection()">
+  <div class="card-title">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"/>
+    </svg>
+    <span>Connexion PDU</span>
+  </div>
+
+  <div *ngIf="loadingPdus()" class="rack-loading">
+    <span class="spinner-xs"></span> Chargement des PDU du rack...
+  </div>
+
+  <ng-container *ngIf="!loadingPdus()">
+
+    <div *ngIf="pdusRack().length === 0" class="info-message error">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"/>
+      </svg>
+      <span>Aucun PDU configuré pour ce rack</span>
+    </div>
+
+    <!-- RACK MIXTE AC + DC -->
+    <ng-container *ngIf="pdusRack().length > 0 && isMixedRack()">
+      <div class="pdu-type-section">
+        <div class="pdu-type-label pdu-type-label--ac">
+          <span class="pdu-type-dot pdu-type-dot--ac"></span>Courant AC
+        </div>
+        <div class="pdu-cards-list">
+          <ng-container *ngFor="let p of pdusAC()">
+            <ng-container *ngTemplateOutlet="pduCard; context: { p: p }"></ng-container>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="pdu-separator"></div>
+
+      <div class="pdu-type-section">
+        <div class="pdu-type-label pdu-type-label--dc">
+          <span class="pdu-type-dot pdu-type-dot--dc"></span>Courant DC
+        </div>
+        <div class="pdu-cards-list">
+          <ng-container *ngFor="let p of pdusDC()">
+            <ng-container *ngTemplateOutlet="pduCard; context: { p: p }"></ng-container>
+          </ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- RACK AC SEUL OU DC SEUL -->
+    <ng-container *ngIf="pdusRack().length > 0 && !isMixedRack()">
+      <div class="pdu-type-section">
+        <div class="pdu-type-label" [ngClass]="hasAC() ? 'pdu-type-label--ac' : 'pdu-type-label--dc'">
+          <span class="pdu-type-dot" [ngClass]="hasAC() ? 'pdu-type-dot--ac' : 'pdu-type-dot--dc'"></span>
+          Courant {{ hasAC() ? 'AC' : 'DC' }}
+        </div>
+        <div class="pdu-cards-list">
+          <ng-container *ngFor="let p of (hasAC() ? pdusAC() : pdusDC())">
+            <ng-container *ngTemplateOutlet="pduCard; context: { p: p }"></ng-container>
+          </ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+  </ng-container>
+</div>
+
+<!-- TEMPLATE PDU CARD (à placer en dehors du form-card, en fin de template avant le modal) -->
+<ng-template #pduCard let-p="p">
+  <label class="pdu-card"
+         [class.pdu-card--selected]="isPduSelected(p.id!)"
+         [class.pdu-card--normal]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'NORMAL'"
+         [class.pdu-card--majeur]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'MAJEUR'"
+         [class.pdu-card--critique]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'CRITIQUE'">
+
+    <!-- Checkbox caché -->
+    <input type="checkbox" class="pdu-card-checkbox"
+           [checked]="isPduSelected(p.id!)"
+           (change)="togglePdu(p.id!, $any($event.target).checked)" />
+
+    <!-- Indicateur circulaire de statut -->
+    <div class="pdu-status-ring"
+         [class.pdu-status-ring--idle]="!isPduSelected(p.id!)"
+         [class.pdu-status-ring--normal]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'NORMAL'"
+         [class.pdu-status-ring--majeur]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'MAJEUR'"
+         [class.pdu-status-ring--critique]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'CRITIQUE'">
+      <div class="pdu-status-inner">
+        <ng-container *ngIf="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]">
+          <span class="pdu-status-pct">{{ evaluationsByPdu()[p.id!]!.pourcentage | number:'1.0-0' }}%</span>
+        </ng-container>
+        <ng-container *ngIf="!isPduSelected(p.id!)">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" class="pdu-plug-icon">
+            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"/>
+          </svg>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Infos PDU -->
+    <div class="pdu-card-body">
+      <div class="pdu-card-position">Ligne {{ p.ligne }}</div>
+      <div class="pdu-card-specs">
+        <span>A: {{ p.amperage_a }}A</span>
+        <span class="pdu-dot-sep">·</span>
+        <span>B: {{ p.amperage_b }}A</span>
+        <span class="pdu-dot-sep">·</span>
+        <span>{{ p.puissance | number:'1.0-0' }} W</span>
+        <span class="pdu-dot-sep">·</span>
+        <span>{{ p.phasage === 'MONOPHASE' ? '1φ' : '3φ' }}</span>
+      </div>
+
+      <!-- ✅ Statut résumé -->
+      <div *ngIf="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]" class="pdu-card-statut"
+           [class.pdu-statut--normal]="evaluationsByPdu()[p.id!]!.statut === 'NORMAL'"
+           [class.pdu-statut--majeur]="evaluationsByPdu()[p.id!]!.statut === 'MAJEUR'"
+           [class.pdu-statut--critique]="evaluationsByPdu()[p.id!]!.statut === 'CRITIQUE'">
+        {{ evaluationsByPdu()[p.id!]!.statut }}
+      </div>
+
+      <!-- ✅ Détail des puissances : autorisée / existante / demandée / restante -->
+      <div *ngIf="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]" class="pdu-power-details">
+        <div class="pdu-power-line">
+          <span class="pdu-power-label">Puissance autorisée</span>
+          <span class="pdu-power-value">{{ evaluationsByPdu()[p.id!]!.puissancePdu | number:'1.0-0' }} W</span>
+        </div>
+        <div class="pdu-power-line">
+          <span class="pdu-power-label">Puissance Existante</span>
+          <span class="pdu-power-value">{{ getPuissanceExistante(p.id!) | number:'1.0-0' }} W</span>
+        </div>
+        <div class="pdu-power-line">
+          <span class="pdu-power-label">Serveur demandé</span>
+          <span class="pdu-power-value">{{ getPuissanceDemandee() | number:'1.0-0' }} W</span>
+        </div>
+        <div class="pdu-power-line pdu-power-line--restante"
+             [class.pdu-power-restante--negative]="getPuissanceRestante(p.id!) < 0">
+          <span class="pdu-power-label">Puissance restante</span>
+          <span class="pdu-power-value">{{ getPuissanceRestante(p.id!) | number:'1.0-0' }} W</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coche sélection -->
+    <div class="pdu-card-check" *ngIf="isPduSelected(p.id!)">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+      </svg>
+    </div>
+
+  </label>
+</ng-template>
+
 
           <!-- ACTIONS -->
           <div class="form-actions">

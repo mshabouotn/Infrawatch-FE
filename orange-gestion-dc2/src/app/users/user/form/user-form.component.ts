@@ -29,8 +29,8 @@ export class UserFormComponent implements OnInit {
   loading = signal(false);
   submitLoading = signal(false);
   showPassword = signal(false);
-  oldRole = signal<'ADMIN' | 'RESPONSABLE' | 'VISITEUR' | null>(null);
-   sallesResponsable = signal<Salle[]>([]);
+  oldRole = signal<'ADMIN' | 'RESPONSABLE' | 'VISITEUR' | 'RESPONSABLE_ENVIRONNEMENT' | null>(null);
+  sallesResponsable = signal<Salle[]>([]);
 
 
   togglePasswordVisibility(): void {
@@ -101,7 +101,7 @@ resetForm(): void {
         this.user.set({ ...data, password: '' });
         this.loading.set(false);
 
-        if (data.role === 'RESPONSABLE') {
+        if (data.role === 'RESPONSABLE' || data.role === 'RESPONSABLE_ENVIRONNEMENT') {
           this.loadSallesOfUser(id);
         }
       },

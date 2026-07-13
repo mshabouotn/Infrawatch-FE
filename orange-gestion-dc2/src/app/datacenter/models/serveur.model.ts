@@ -1,3 +1,4 @@
+import { PDU } from "../../pdu/pdu.model";
 import { UPositionDTO } from "./UPosition.model";
 
 
@@ -27,4 +28,8 @@ export interface ServeurDTO {
   nomRangee?:       string;
   nomRack?:         string;
 
+
+   // ── PDU  ────────────────────────────────
+  pduIds?: number[];
+  pdusDetails?: PDU[];
 }

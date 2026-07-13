@@ -1,10 +1,11 @@
 import { Component, OnInit, signal, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { PermissionService } from '../../PermissionService';
+import { AuthService } from '../../../auth/services/auth.service';
 
 import { ServeurService }    from '../../services/serveur.service';
 import { ServiceService }    from '../../services/service.service';
@@ -20,6 +21,8 @@ import { DataCenter }    from '../../models/datacenter.model';
 import { Salle }         from '../../models/salle.model';
 import { Rangee }        from '../../models/rangee.model';
 import { Rack }          from '../../models/rack.model';
+import { PduService } from '../../../pdu/pdu.service';
+import { EvaluationChargeDTO, PDU } from '../../../pdu/pdu.model';
 
 export interface ConsecSlot { start: number; end: number; label: string; }
 export type UDisplayState  = 'libre' | 'occupe' | 'reserve' | 'selected';
@@ -48,6 +51,7 @@ interface ServeurFormState {
   salleId?: number | null; nomSalle?: string;
   rangeeId?: number | null; nomRangee?: string; nomRack?: string;
   typeEquipement?: 'RESERVE'|'SERVEUR'|'SWITCH'|'PASSAGE_CABLE'|'FIREWALL'|'ROUTEUR'|'STOCKAGE'|'PDU_ALIMENTATION'|'BRASSAGE'|'FAN';
+  pduIds?: number[];
 }
 
 @Component({
@@ -61,6 +65,7 @@ export class ServeurFormComponent implements OnInit {
 
   private readonly route      = inject(ActivatedRoute);
   private readonly router     = inject(Router);
+  private readonly location   = inject(Location);
   private readonly serveurSvc = inject(ServeurService);
   private readonly serviceSvc = inject(ServiceService);
   private readonly uPosSvc    = inject(UPositionService);
@@ -69,6 +74,67 @@ export class ServeurFormComponent implements OnInit {
   private readonly rangeeSvc  = inject(RangeeService);
   private readonly rackSvc    = inject(RackService);
   private readonly perm       = inject(PermissionService);
+  private readonly authService = inject(AuthService);
+
+  private readonly pduSvc = inject(PduService);
+
+  pdusRack          = signal<PDU[]>([]);
+  loadingPdus       = signal(false);
+  selectedPduIds    = signal<number[]>([]);
+  evaluationsByPdu  = signal<Record<number, EvaluationChargeDTO | null>>({});
+
+  // ── Rôle courant / permissions ──────────────────────────────────────────
+  private getCurrentRole(): string | null {
+    const token = this.authService.getToken();
+    if (!token) return null;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.role ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Section PDU visible uniquement pour ADMIN et RESPONSABLE_ENVIRONNEMENT */
+  canAccessPduSection = computed(() => {
+    const role = this.getCurrentRole();
+    return role === 'ADMIN' || role === 'RESPONSABLE_ENVIRONNEMENT';
+  });
+
+  /** RESPONSABLE_ENVIRONNEMENT : accès au formulaire, mais seule la section PDU est modifiable.
+   *  Tous les autres champs sont en lecture seule, et il ne peut pas supprimer le serveur. */
+  isPduOnlyMode = computed(() => this.getCurrentRole() === 'RESPONSABLE_ENVIRONNEMENT');
+
+  showPduSection = computed(() =>
+    this.canAccessPduSection() &&
+    !!this.selectedRackId() && this.serveur().consommationKW != null && this.serveur().consommationKW! > 0
+  );
+
+  // ── Numérotation dynamique des PDU du rack : Ligne 1, Ligne 2, ... ───────
+  private readonly ligneMap = computed(() => {
+    const map = new Map<number, number>();
+    const sorted = [...this.pdusRack()].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+    sorted.forEach((p, index) => {
+      if (p.id != null) map.set(p.id, index + 1);
+    });
+    return map;
+  });
+
+  getLigne(pduId: number): number | null {
+    return this.ligneMap().get(pduId) ?? null;
+  }
+
+  pdusRackAvecLigne = computed(() =>
+    [...this.pdusRack()]
+      .sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
+      .map((p, index) => ({ ...p, ligne: index + 1 }))
+  );
+
+  pdusAC = computed(() => this.pdusRackAvecLigne().filter(p => p.typeCourant === 'AC'));
+  pdusDC = computed(() => this.pdusRackAvecLigne().filter(p => p.typeCourant === 'DC'));
+  hasAC  = computed(() => this.pdusAC().length > 0);
+  hasDC  = computed(() => this.pdusDC().length > 0);
+  isMixedRack = computed(() => this.hasAC() && this.hasDC());
 
   readonly alimentationOptions     = [{ value: 'AC', label: 'AC' }, { value: 'DC', label: 'DC' }];
   readonly typeAlimentationOptions = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'DOUBLE', label: 'Double' }];
@@ -254,15 +320,13 @@ export class ServeurFormComponent implements OnInit {
         if (serveur) {
           this.serveur.set({ ...serveur });
 
-          // ✅ FIX : détecter le type d'occupation via l'état réel des positions U
           const isReserved = serveur.uPositions?.some(p => p.etat === 'RESERVE') ?? false;
           this.installationType.set(isReserved ? 'RESERVED' : 'INSTALLED');
 
           this.selectedDcId.set(serveur.dataCenterId ?? null);
           this.selectedSalleId.set(serveur.salleId   ?? null);
 
-          // Vérification accès en mode édition
-          if (serveur.salleId && !this.perm.isAdmin()) {
+          if (serveur.salleId && !this.perm.isAdmin() && !this.isPduOnlyMode()) {
             const salle = this.allSalles().find(s => s.id === serveur.salleId);
             if (!salle || !this.perm.canManageSalle(salle)) {
               this.notify('Accès refusé : vous n\'êtes pas responsable de cette salle.', 'error');
@@ -279,6 +343,11 @@ export class ServeurFormComponent implements OnInit {
             const rack = racks.find(r => r.id === serveur.rackId);
             if (rack) this.rackUCount.set(rack.nombreU ?? 42);
             this.loadRackPositions(serveur.rackId);
+            this.loadPdusForRack(serveur.rackId);
+
+            const ids = serveur.pduIds ?? [];
+            this.selectedPduIds.set(ids);
+            ids.forEach(id => this.evaluatePdu(id));
           }
           if (serveur.uPositions?.length)
             this.selectedUStart.set(Math.min(...serveur.uPositions.map(p => p.numeroU)));
@@ -314,12 +383,14 @@ export class ServeurFormComponent implements OnInit {
 
   onRackChange(): void {
     this.resetPositions();
+    this.resetPduSelection();
     const rackId = this.selectedRackId();
     if (rackId) {
       const rack = this.racks().find(r => r.id === rackId);
       this.rackUCount.set(rack?.nombreU ?? 42);
       this.updateField('rackId', rackId);
       this.loadRackPositions(rackId);
+      this.loadPdusForRack(rackId);
     }
   }
 
@@ -402,7 +473,6 @@ export class ServeurFormComponent implements OnInit {
     this.serveur.update(s => ({ ...s, [field]: value }));
   }
 
-  // ✅ Service obligatoire dans tous les cas
   isFormValid(): boolean {
     const s = this.serveur();
     if (!s.nomServeur?.trim())        return false;
@@ -439,7 +509,8 @@ export class ServeurFormComponent implements OnInit {
         this.submitLoading.set(false);
         if (id) {
           this.notify('Serveur mis à jour', 'success');
-          setTimeout(() => this.router.navigate(['/serveurs']), 1500);
+          // ✅ retourne à la page d'où l'utilisateur venait (ex: vue rack U)
+          setTimeout(() => this.goBack(), 1500);
         } else {
           this.notify('Serveur créé avec succès', 'success');
           this.resetFormKeepLocation();
@@ -492,6 +563,7 @@ export class ServeurFormComponent implements OnInit {
       snAudit:          s.snAudit          || null,
       serviceId:        this.selectedServiceId() ?? null,
       uPositions,
+      pduIds:           this.selectedPduIds(),
     };
     return Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined));
   }
@@ -516,7 +588,19 @@ export class ServeurFormComponent implements OnInit {
     });
   }
 
-  cancel(): void           { this.router.navigate(['/serveurs']); }
+  /**
+   * Retour à la page précédente (ex: vue rack U, liste des serveurs, etc.)
+   * Fallback vers /serveurs si aucun historique exploitable (arrivée directe par URL).
+   */
+  private goBack(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigate(['/serveurs']);
+    }
+  }
+
+  cancel(): void           { this.goBack(); }
   hideNotification(): void { this.showNotification.set(false); }
 
   private notify(msg: string, type: 'success' | 'error'): void {
@@ -538,6 +622,8 @@ export class ServeurFormComponent implements OnInit {
     this.selectedServiceId.set(null);
     this.selectedUStart.set(null);
     this.availableSlots.set([]);
+    this.selectedPduIds.set([]);
+    this.evaluationsByPdu.set({});
 
     this.selectedDcId.set(dcId);
     this.selectedSalleId.set(salleId);
@@ -547,6 +633,77 @@ export class ServeurFormComponent implements OnInit {
 
     if (rackId) {
       this.loadRackPositions(rackId);
+      this.loadPdusForRack(rackId);
     }
+  }
+
+  private loadPdusForRack(rackId: number): void {
+    this.loadingPdus.set(true);
+    this.pduSvc.findByRack(rackId).subscribe({
+      next: pdus => {
+        this.pdusRack.set(pdus);
+        this.loadingPdus.set(false);
+      },
+      error: err => {
+        console.error(err);
+        this.loadingPdus.set(false);
+        this.pdusRack.set([]);
+      }
+    });
+  }
+
+  private resetPduSelection(): void {
+    this.pdusRack.set([]);
+    this.selectedPduIds.set([]);
+    this.evaluationsByPdu.set({});
+  }
+
+  togglePdu(pduId: number, checked: boolean): void {
+    const current = this.selectedPduIds();
+    const next = checked ? [...current, pduId] : current.filter(id => id !== pduId);
+    this.selectedPduIds.set(next);
+    this.updateField('pduIds', next);
+
+    if (checked) {
+      this.evaluatePdu(pduId);
+    } else {
+      this.evaluationsByPdu.update(map => {
+        const { [pduId]: _, ...rest } = map;
+        return rest;
+      });
+    }
+  }
+
+  isPduSelected(pduId: number): boolean {
+    return this.selectedPduIds().includes(pduId);
+  }
+
+  private evaluatePdu(pduId: number): void {
+    this.pduSvc.evaluerChargeAvecNouveauServeur(pduId, this.serveur().consommationKW ?? undefined)
+      .subscribe({
+        next: ev => this.evaluationsByPdu.update(map => ({ ...map, [pduId]: ev })),
+        error: () => this.evaluationsByPdu.update(map => ({ ...map, [pduId]: null }))
+      });
+  }
+
+  onConsommationChange(val: string): void {
+    this.updateField('consommationKW', this.parseNullableNumber(val));
+    this.selectedPduIds().forEach(id => this.evaluatePdu(id));
+  }
+
+  // ── Helpers puissance PDU (détail affiché sur chaque carte) ─────────────
+  getPuissanceDemandee(): number {
+    return this.serveur().consommationKW ?? 0;
+  }
+
+  getPuissanceExistante(pduId: number): number {
+    const ev = this.evaluationsByPdu()[pduId];
+    return ev?.puissanceServeursExistants ?? 0;
+  }
+
+  getPuissanceRestante(pduId: number): number {
+    const ev = this.evaluationsByPdu()[pduId];
+    if (!ev) return 0;
+    return (ev.puissancePdu ?? 0) - (ev.puissanceTotale ?? 0);
   }
 }

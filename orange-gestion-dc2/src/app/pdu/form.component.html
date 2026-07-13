@@ -1,0 +1,173 @@
+<div class="page-container">
+
+  @if (showNotification()) {
+    <div class="notification"
+         [class.notification-success]="notificationType() === 'success'"
+         [class.notification-error]="notificationType() === 'error'">
+      <span>{{ notificationMessage() }}</span>
+      <button class="notification-close" (click)="hideNotification()">×</button>
+    </div>
+  }
+
+  <main class="content">
+
+    <div class="page-header">
+      <button class="btn-back" (click)="cancel()">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"/>
+        </svg>
+        Retour
+      </button>
+      <h1>{{ isEditMode() ? 'Modifier le PDU' : 'Nouveau PDU' }}</h1>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Chargement...</p>
+      </div>
+    } @else {
+
+      <div class="form-card">
+
+        <div class="form-section">
+          <h2>Localisation</h2>
+          <div class="form-grid">
+
+            <div class="field-group">
+              <label>Data Center <span class="required">*</span></label>
+              <select [value]="selectedDcId()" (change)="onDcChange($any($event.target).value)">
+                <option value="" disabled>Sélectionner un data center</option>
+                @for (dc of datacenters(); track dc.id) {
+                  <option [value]="dc.id">{{ dc.nomDC }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label>Salle <span class="required">*</span></label>
+              <select [value]="selectedSalleId()"
+                      (change)="onSalleChange($any($event.target).value)"
+                      [disabled]="!selectedDcId()">
+                <option value="" disabled>Sélectionner une salle</option>
+                @for (s of filteredSalles(); track s.id) {
+                  <option [value]="s.id">{{ s.nomSalle }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label>Rangée <span class="required">*</span></label>
+              <select [value]="selectedRangeeId()"
+                      (change)="onRangeeChange($any($event.target).value)"
+                      [disabled]="!selectedSalleId()">
+                <option value="" disabled>Sélectionner une rangée</option>
+                @for (r of filteredRangees(); track r.id) {
+                  <option [value]="r.id">{{ r.nom }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label>Rack <span class="required">*</span></label>
+              <select [value]="model().rackIdInput ?? ''"
+                      (change)="onRackChange($any($event.target).value)"
+                      [disabled]="!selectedRangeeId()">
+                <option value="" disabled>Sélectionner un rack</option>
+                @for (r of filteredRacks(); track r.id) {
+                  <option [value]="r.id">{{ r.nomRack || ('Rack #' + r.numeroRack) }}</option>
+                }
+              </select>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2>Caractéristiques du PDU</h2>
+
+          @if (selectedRack()?.alimentation) {
+            <p class="info-text">
+              Ce rack est alimenté en <strong>{{ alimentationLabel(selectedRack()!.alimentation) }}</strong>
+            </p>
+          }
+
+          <div class="form-grid">
+
+            <div class="field-group">
+              <label>Type de courant <span class="required">*</span></label>
+              <select [value]="model().typeCourant ?? ''"
+                      (change)="updateField('typeCourant', $any($event.target).value)"
+                      [disabled]="!selectedRack()">
+                <option value="" disabled>Sélectionner</option>
+                @for (opt of typeCourantOptions(); track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label>Phasage <span class="required">*</span></label>
+              <select [value]="model().phasage ?? ''"
+                      (change)="updateField('phasage', $any($event.target).value)">
+                <option value="" disabled>Sélectionner</option>
+                <option value="MONOPHASE">Monophasé</option>
+                <option value="TRIPHASE">Triphasé</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2>Disjoncteur A</h2>
+          <div class="form-grid">
+
+            <div class="field-group">
+              <label>Disjoncteur A <span class="required">*</span></label>
+              <input type="text" [value]="model().dij_a ?? ''"
+                     (input)="updateField('dij_a', $any($event.target).value)"
+                     placeholder="Ex: Q1...">
+            </div>
+
+            <div class="field-group">
+              <label>Ampérage A <span class="required">*</span></label>
+              <input type="number" step="0.1" [value]="model().amperage_a ?? ''"
+                     (input)="updateNumberField('amperage_a', $any($event.target).value)">
+            </div>
+
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2>Disjoncteur B</h2>
+          <div class="form-grid">
+
+            <div class="field-group">
+              <label>Disjoncteur B <span class="required">*</span></label>
+              <input type="text" [value]="model().dij_b ?? ''"
+                     (input)="updateField('dij_b', $any($event.target).value)"
+                     placeholder="Ex: Q2...">
+            </div>
+
+            <div class="field-group">
+              <label>Ampérage B <span class="required">*</span></label>
+              <input type="number" step="0.1" [value]="model().amperage_b ?? ''"
+                     (input)="updateNumberField('amperage_b', $any($event.target).value)">
+            </div>
+
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-secondary" (click)="cancel()">Annuler</button>
+          <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+            @if (saving()) { <span class="spinner-sm"></span> Enregistrement... }
+            @else { {{ isEditMode() ? 'Mettre à jour' : 'Créer le PDU' }} }
+          </button>
+        </div>
+
+      </div>
+    }
+  </main>
+</div>

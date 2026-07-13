@@ -3,7 +3,7 @@ export interface User {
   fullName: string;
   email: string;
   password?: string;
-  role: 'ADMIN' | 'RESPONSABLE' |'VISITEUR';
+  role: 'ADMIN' | 'RESPONSABLE' | 'VISITEUR' | 'RESPONSABLE_ENVIRONNEMENT';
   enabled: boolean;
 }
 

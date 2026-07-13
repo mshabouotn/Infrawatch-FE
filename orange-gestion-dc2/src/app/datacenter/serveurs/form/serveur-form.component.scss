@@ -1835,3 +1835,279 @@ $rack-selected-text: #434190;
   padding: 3px 10px;
   border-radius: 20px;
 }
+
+
+// ========================
+// CONNEXION PDU — REFONTE
+// ========================
+
+.pdu-type-section {
+  margin-bottom: 1.5rem;
+}
+
+.pdu-type-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.75rem;
+
+  &--ac { color: $primary; }
+  &--dc { color: $warning; }
+}
+
+.pdu-type-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &--ac { background: $primary; }
+  &--dc { background: $warning; }
+}
+
+.pdu-separator {
+  height: 1px;
+  background: $gray-200;
+  margin: 1.25rem 0;
+}
+
+.pdu-chaine-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 500px) { grid-template-columns: 1fr; }
+}
+
+.pdu-chaine-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pdu-chaine-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $gray-500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding-left: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.pdu-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// ── Carte PDU ─────────────────────────────────────────────────────────────
+.pdu-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid $gray-200;
+  border-radius: 0.9rem;
+  cursor: pointer;
+  background: $white;
+  transition: all 0.2s;
+  position: relative;
+
+  &:hover {
+    border-color: $primary-light;
+    background: $primary-soft;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba($primary, 0.1);
+  }
+
+  &--selected {
+    border-color: $gray-300;
+  }
+
+  &--normal {
+    border-color: $success;
+    background: $success-light;
+  }
+
+  &--majeur {
+    border-color: $warning;
+    background: $warning-light;
+  }
+
+  &--critique {
+    border-color: $danger;
+    background: $danger-light;
+  }
+}
+
+.pdu-card-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+// ── Anneau de statut circulaire ────────────────────────────────────────────
+.pdu-status-ring {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid $gray-300;
+  background: $gray-100;
+  transition: all 0.3s;
+  position: relative;
+
+  &--idle {
+    border-color: $gray-300;
+    background: $gray-100;
+  }
+
+  &--normal {
+    border-color: $success;
+    background: $success-light;
+    box-shadow: 0 0 0 4px rgba($success, 0.15);
+  }
+
+  &--majeur {
+    border-color: $warning;
+    background: $warning-light;
+    box-shadow: 0 0 0 4px rgba($warning, 0.2);
+  }
+
+  &--critique {
+    border-color: $danger;
+    background: $danger-light;
+    box-shadow: 0 0 0 4px rgba($danger, 0.15);
+    animation: pulse-ring 1.5s ease-in-out infinite;
+  }
+}
+
+.pdu-status-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdu-status-pct {
+  font-size: 0.8rem;
+  font-weight: 900;
+  font-family: 'Monaco', 'Menlo', monospace;
+  line-height: 1;
+
+  .pdu-status-ring--normal &   { color: #1e7e34; }
+  .pdu-status-ring--majeur &   { color: #8a6d3b; }
+  .pdu-status-ring--critique & { color: #a94442; }
+}
+
+.pdu-plug-icon {
+  color: $gray-400;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 4px rgba($danger, 0.15); }
+  50%       { box-shadow: 0 0 0 8px rgba($danger, 0.25); }
+}
+
+// ── Corps de la carte ──────────────────────────────────────────────────────
+.pdu-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pdu-card-position {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: $gray-800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdu-card-specs {
+  font-size: 0.8rem;
+  color: $gray-500;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdu-dot-sep {
+  color: $gray-300;
+}
+
+.pdu-card-statut {
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-top: 2px;
+
+  &.pdu-statut--normal   { color: #1e7e34; }
+  &.pdu-statut--majeur   { color: #8a6d3b; }
+  &.pdu-statut--critique { color: #a94442; }
+}
+
+// ── Coche de sélection ─────────────────────────────────────────────────────
+.pdu-card-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: $success;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: $white;
+  box-shadow: 0 2px 6px rgba($success, 0.4);
+}
+
+.pdu-empty-hint {
+  font-size: 0.8rem;
+  color: $gray-400;
+  font-style: italic;
+  padding: 0.5rem 0.75rem;
+}
+
+// ── Détail des puissances (autorisée / existante / demandée / restante) ───
+.pdu-power-details {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed $gray-200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdu-power-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: $gray-500;
+
+  .pdu-power-label { font-weight: 500; }
+  .pdu-power-value { font-weight: 700; color: $gray-700; font-family: 'Monaco', 'Menlo', monospace; }
+
+  &--restante {
+    margin-top: 2px;
+    .pdu-power-label,
+    .pdu-power-value { color: $success; }
+  }
+
+  &.pdu-power-restante--negative {
+    .pdu-power-label,
+    .pdu-power-value { color: $danger; }
+  }
+}

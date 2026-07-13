@@ -20,6 +20,10 @@ import { authGuard } from './auth/services/auth.guard';
 import { ChatShellComponent } from './ai/Chatshell.component';
 import { OccupationChartComponent } from './ai/prediction/predict';
 import { ServiceOccupationComponent } from './ai/prediction/service-occupation.component';
+import { PduListComponent } from './pdu/list.component';
+import { PduFormComponent } from './pdu/form.component';
+import { PduConfigComponent } from './pdu/pdu-config.component';
+import { roleGuard } from './pdu/role.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -178,6 +182,16 @@ import('./dashboard/dashboard.component')
 }
 
 ,
+{
+  path: 'pdus',
+  component: PduListComponent,
+},
+
+
+{ path: 'pdus', component: PduListComponent },
+{ path: 'pdus/new', component: PduFormComponent,  canActivate: [roleGuard(['ADMIN', 'RESPONSABLE_ENVIRONNEMENT'])] },
+{ path: 'pdus/edit/:id', component: PduFormComponent, canActivate: [adminGuard] },
+{ path: 'pdu-config', component: PduConfigComponent, canActivate: [roleGuard(['ADMIN', 'RESPONSABLE_ENVIRONNEMENT'])] },
 
 {
   path: 'service-occupation',

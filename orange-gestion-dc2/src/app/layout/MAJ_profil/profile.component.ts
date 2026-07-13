@@ -28,7 +28,7 @@ export class ProfileComponent implements OnInit {
 
   fullName  = signal('');
   email     = signal('');
-  role      = signal<'ADMIN' | 'RESPONSABLE' | 'VISITEUR'>('RESPONSABLE');
+  role      = signal<User['role']>('RESPONSABLE');
   enabled   = signal(true);
 
   oldPassword = signal('');

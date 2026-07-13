@@ -466,6 +466,23 @@ export class ServeurListComponent implements OnInit {
   isAdmin  = () => this.perm.isAdmin();
   isRespo  = () => this.perm.isRespo();
 
+  // ── Rôle courant ──────────────────────────────────────────────────────────
+  private getCurrentRole(): string | null {
+    const token = this.authService.getToken();
+    if (!token) return null;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.role ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** RESPONSABLE_ENVIRONNEMENT : peut ouvrir le formulaire en édition
+   *  (lecture seule + section PDU) mais ne peut pas supprimer un serveur
+   *  ni en créer un nouveau. */
+  isPduOnlyMode = (): boolean => this.getCurrentRole() === 'RESPONSABLE_ENVIRONNEMENT';
+
   canManageServeur(serveur: ServeurDTO): boolean {
     const rackId = this.getRackIdForServeur(serveur);
     const rack   = rackId ? this.rackMap().get(rackId) : null;

@@ -145,51 +145,40 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <!--<th class="sortable" (click)="onSort('nomServeur')">-->
-                    <th>
-                    Nom Serveur <!--<span class="sort-icon">{{ sortColumn() === 'nomServeur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Nom Serveur
                   </th>
-                  <!--
-                  <th class="sortable col-location" (click)="onSort('datacenter')">-->
-                    <th>
-                    Data center <!--<span class="sort-icon">{{ sortColumn() === 'datacenter' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Data center
                   </th>
-                  <!--<th class="sortable col-location" (click)="onSort('salle')">-->
-                    <th>
-                    Salle <!--<span class="sort-icon">{{ sortColumn() === 'salle' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Salle
                   </th>
-                  <!--<th class="sortable col-location" (click)="onSort('rangee')">-->
-                    <th>
-                    Rangée <!--<span class="sort-icon">{{ sortColumn() === 'rangee' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Rangée
                   </th>
-                  <!--<th class="sortable col-location" (click)="onSort('numeroRack')">-->
-                    <th>
-                    N°Rack <!--<span class="sort-icon">{{ sortColumn() === 'numeroRack' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    N°Rack
                   </th>
-                  <!--<th class="sortable col-location" (click)="onSort('rack')">-->
-                    <th>
-                    Rack <!--<span class="sort-icon">{{ sortColumn() === 'rack' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Rack
                   </th>
-                  <!--<th class="sortable" (click)="onSort('service')">-->
-                    <th>
-                    Service <!--<span class="sort-icon">{{ sortColumn() === 'service' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Service
                   </th>
-                  <!--<th class="sortable" (click)="onSort('typeEquipement')">-->
-                    <th>
-                    Type Equip <!--<span class="sort-icon">{{ sortColumn() === 'typeEquipement' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Type Equip
                   </th>
                   <th class="sortable" (click)="onSort('dimensionU')">
                     Dim. U <span class="sort-icon">
     {{ sortColumn() === 'dimensionU' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
   </span>
                   </th>
-                  <!--<th class="sortable" (click)="onSort('fournisseur')">-->
-                    <th>
-                    Fournisseur <!--<span class="sort-icon">{{ sortColumn() === 'fournisseur' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Fournisseur
                   </th>
-                  <!--<th class="sortable" (click)="onSort('alimentation')">-->
-                    <th>
-                    Alim <!--<span class="sort-icon">{{ sortColumn() === 'alimentation' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>-->
+                  <th>
+                    Alim
                   </th>
                   <th class="sortable" (click)="onSort('dateInstallation')">
                     Date Instal <span class="sort-icon">
@@ -197,7 +186,7 @@
   </span>
                   </th>
                   <th>U Position</th>
-                  @if(isAdmin() || isRespo()){
+                  @if(isAdmin() || isRespo() || isPduOnlyMode()){
                     <th>Actions</th>
                   }
                 </tr>
@@ -273,6 +262,15 @@
                             </svg>
                           }
                         </button>
+                      </td>
+                    } @else if(isPduOnlyMode()){
+                      <td class="actions-cell">
+                        <a [routerLink]="['/serveurs/edit', serveur.id]" class="btn-table view" title="Voir / Modifier la connexion PDU">
+                          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10 3.5c-4.29 0-7.863 2.822-9.542 6.5 1.679 3.678 5.252 6.5 9.542 6.5s7.863-2.822 9.542-6.5C17.863 6.322 14.29 3.5 10 3.5zM10 14a4 4 0 110-8 4 4 0 010 8z"/>
+                            <path d="M10 8a2 2 0 100 4 2 2 0 000-4z"/>
+                          </svg>
+                        </a>
                       </td>
                     } @else if(isRespo()){
                       <td class="actions-cell">

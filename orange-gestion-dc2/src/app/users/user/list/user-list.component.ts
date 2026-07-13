@@ -94,10 +94,7 @@ export class UserListComponent implements OnInit {
 
 
 
-  // Déconnecte l’utilisateur et nettoie la session
-  logout(): void {
-    this.authService.logout();
-  }
+
 
   goHome(): void { this.router.navigate(['/home']); }
 }
