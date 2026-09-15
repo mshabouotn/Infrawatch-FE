@@ -8,6 +8,9 @@ import { Rack } from '../../models/rack.model';
 import { UPositionDTO } from '../../models/UPosition.model';
 import { AuthService } from '../../../auth/services/auth.service';
 import { RouterLink } from '@angular/router';
+import { PduService } from '../../../pdu/pdu.service';
+import { RackEnergySummary } from '../../../pdu/pdu.model';
+import { formatPower } from '../../../pdu/power-format';
 
 export interface USlot {
   u:           number;
@@ -40,12 +43,15 @@ export interface ServiceSummary {
 export class RackUModalComponent implements OnChanges {
 
   private uPosSvc = inject(UPositionService);
+  private pduSvc = inject(PduService);
 
   rack    = input<Rack | null>(null);
   closed  = output<void>();
 
   loadingU   = signal(true);
   uPositions = signal<UPositionDTO[]>([]);
+  loadingEnergy = signal(true);
+  energy = signal<RackEnergySummary | null>(null);
   hoveredU   = signal<USlot | null>(null);
   hoveredLabel = signal<USlot | null>(null);
 
@@ -189,9 +195,17 @@ export class RackUModalComponent implements OnChanges {
           next:  pos  => { this.uPositions.set(pos); this.loadingU.set(false); },
           error: ()   => this.loadingU.set(false),
         });
+        this.loadingEnergy.set(true);
+        this.energy.set(null);
+        this.pduSvc.getRackEnergy(rack.id).subscribe({
+          next: summary => { this.energy.set(summary); this.loadingEnergy.set(false); },
+          error: () => this.loadingEnergy.set(false),
+        });
       } else {
         this.uPositions.set([]);
         this.loadingU.set(false);
+        this.energy.set(null);
+        this.loadingEnergy.set(false);
       }
     }
   }
@@ -209,6 +223,24 @@ export class RackUModalComponent implements OnChanges {
     if (words.length <= 2) return name;
     const mid = Math.ceil(words.length / 2);
     return words.slice(0, mid).join(' ') + '\n' + words.slice(mid).join(' ');
+  }
+
+  formatPower(watts: number | null | undefined): string {
+    return formatPower(watts);
+  }
+
+  energyBarWidth(percentage: number | null | undefined): number {
+    return Math.max(0, Math.min(100, percentage ?? 0));
+  }
+
+  energyStatusLabel(status: string): string {
+    switch (status) {
+      case 'CRITIQUE': return 'Critique';
+      case 'MAJEUR': return 'Majeur';
+      case 'NORMAL': return 'Normal';
+      case 'INSUFFICIENT_DATA': return 'Données insuffisantes';
+      default: return 'À configurer';
+    }
   }
 
 

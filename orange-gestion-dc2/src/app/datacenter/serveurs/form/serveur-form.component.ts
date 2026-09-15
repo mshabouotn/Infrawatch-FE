@@ -23,6 +23,7 @@ import { Rangee }        from '../../models/rangee.model';
 import { Rack }          from '../../models/rack.model';
 import { PduService } from '../../../pdu/pdu.service';
 import { EvaluationChargeDTO, PDU } from '../../../pdu/pdu.model';
+import { hasInvalidPduSelection, incompatibleSelectedIds, pduAvailability } from '../../../pdu/power-compatibility';
 
 export interface ConsecSlot { start: number; end: number; label: string; }
 export type UDisplayState  = 'libre' | 'occupe' | 'reserve' | 'selected';
@@ -135,6 +136,17 @@ export class ServeurFormComponent implements OnInit {
   hasAC  = computed(() => this.pdusAC().length > 0);
   hasDC  = computed(() => this.pdusDC().length > 0);
   isMixedRack = computed(() => this.hasAC() && this.hasDC());
+
+  doubleFeedIncomplete = computed(() => {
+    if (this.serveur().typeAlimentation !== 'DOUBLE') return false;
+    const type = this.serveur().alimentation;
+    if (!type || this.selectedPduIds().length === 0) return false;
+    const matching = this.pdusRack().filter(p => p.typeCourant === type);
+    const selectedMatching = this.selectedPduIds().filter(id =>
+      matching.some(p => p.id === id)
+    );
+    return matching.length >= 2 && selectedMatching.length < 2;
+  });
 
   readonly alimentationOptions     = [{ value: 'AC', label: 'AC' }, { value: 'DC', label: 'DC' }];
   readonly typeAlimentationOptions = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'DOUBLE', label: 'Double' }];
@@ -345,9 +357,7 @@ export class ServeurFormComponent implements OnInit {
             this.loadRackPositions(serveur.rackId);
             this.loadPdusForRack(serveur.rackId);
 
-            const ids = serveur.pduIds ?? [];
-            this.selectedPduIds.set(ids);
-            ids.forEach(id => this.evaluatePdu(id));
+            this.selectedPduIds.set(serveur.pduIds ?? []);
           }
           if (serveur.uPositions?.length)
             this.selectedUStart.set(Math.min(...serveur.uPositions.map(p => p.numeroU)));
@@ -471,6 +481,13 @@ export class ServeurFormComponent implements OnInit {
 
   updateField<K extends keyof ServeurFormState>(field: K, value: ServeurFormState[K]): void {
     this.serveur.update(s => ({ ...s, [field]: value }));
+    if (field === 'alimentation') {
+      this.dropIncompatiblePdus();
+      this.evaluateAllPdus();
+    }
+    if (field === 'typeAlimentation') {
+      this.evaluateAllPdus();
+    }
   }
 
   isFormValid(): boolean {
@@ -480,6 +497,14 @@ export class ServeurFormComponent implements OnInit {
     if (!this.selectedRackId())       return false;
     if (!this.selectedUStart())       return false;
     if (!this.selectedServiceId())    return false;
+    if (hasInvalidPduSelection(
+      this.selectedPduIds(),
+      this.pdusRack(),
+      s.alimentation,
+      s.consommationKW,
+      this.evaluationsByPdu(),
+      s.typeAlimentation,
+    )) return false;
     return true;
   }
 
@@ -493,7 +518,18 @@ export class ServeurFormComponent implements OnInit {
   // ── Submit / Delete ───────────────────────────────────────────────────────
   onSubmit(): void {
     if (!this.isFormValid()) {
-      this.notify('Veuillez remplir tous les champs obligatoires', 'error');
+      if (hasInvalidPduSelection(
+        this.selectedPduIds(),
+        this.pdusRack(),
+        this.serveur().alimentation,
+        this.serveur().consommationKW,
+        this.evaluationsByPdu(),
+        this.serveur().typeAlimentation,
+      )) {
+        this.notify('Combinaison alimentation / équipement invalide', 'error');
+      } else {
+        this.notify('Veuillez remplir tous les champs obligatoires', 'error');
+      }
       return;
     }
     let payload: any;
@@ -643,6 +679,8 @@ export class ServeurFormComponent implements OnInit {
       next: pdus => {
         this.pdusRack.set(pdus);
         this.loadingPdus.set(false);
+        this.dropIncompatiblePdus();
+        this.evaluateAllPdus();
       },
       error: err => {
         console.error(err);
@@ -659,19 +697,42 @@ export class ServeurFormComponent implements OnInit {
   }
 
   togglePdu(pduId: number, checked: boolean): void {
+    if (checked && this.isPduDisabled(pduId)) return;
     const current = this.selectedPduIds();
     const next = checked ? [...current, pduId] : current.filter(id => id !== pduId);
     this.selectedPduIds.set(next);
-    this.updateField('pduIds', next);
+    this.serveur.update(s => ({ ...s, pduIds: next }));
+  }
 
-    if (checked) {
-      this.evaluatePdu(pduId);
-    } else {
-      this.evaluationsByPdu.update(map => {
-        const { [pduId]: _, ...rest } = map;
-        return rest;
-      });
+  isPduDisabled(pduId: number): boolean {
+    return this.getPduAvailability(pduId).disabled;
+  }
+
+  getPduAvailability(pduId: number) {
+    const pdu = this.pdusRack().find(p => p.id === pduId);
+    if (!pdu) return { disabled: true, reason: 'Indisponible' };
+    return pduAvailability({
+      pdu,
+      equipmentType: this.serveur().alimentation,
+      requestedW: this.serveur().consommationKW,
+      evaluation: this.evaluationsByPdu()[pduId],
+    });
+  }
+
+  private dropIncompatiblePdus(): void {
+    const next = this.selectedPduIds().filter(id =>
+      !incompatibleSelectedIds(this.selectedPduIds(), this.pdusRack(), this.serveur().alimentation).includes(id)
+    );
+    if (next.length !== this.selectedPduIds().length) {
+      this.selectedPduIds.set(next);
+      this.serveur.update(s => ({ ...s, pduIds: next }));
     }
+  }
+
+  private evaluateAllPdus(): void {
+    this.pdusRack().forEach(p => {
+      if (p.id != null) this.evaluatePdu(p.id);
+    });
   }
 
   isPduSelected(pduId: number): boolean {
@@ -679,16 +740,19 @@ export class ServeurFormComponent implements OnInit {
   }
 
   private evaluatePdu(pduId: number): void {
-    this.pduSvc.evaluerChargeAvecNouveauServeur(pduId, this.serveur().consommationKW ?? undefined)
-      .subscribe({
-        next: ev => this.evaluationsByPdu.update(map => ({ ...map, [pduId]: ev })),
-        error: () => this.evaluationsByPdu.update(map => ({ ...map, [pduId]: null }))
-      });
+    this.pduSvc.evaluerChargeAvecNouveauServeur(
+      pduId,
+      this.serveur().consommationKW ?? undefined,
+      this.serveurId(),
+    ).subscribe({
+      next: ev => this.evaluationsByPdu.update(map => ({ ...map, [pduId]: ev })),
+      error: () => this.evaluationsByPdu.update(map => ({ ...map, [pduId]: null }))
+    });
   }
 
   onConsommationChange(val: string): void {
     this.updateField('consommationKW', this.parseNullableNumber(val));
-    this.selectedPduIds().forEach(id => this.evaluatePdu(id));
+    this.evaluateAllPdus();
   }
 
   // ── Helpers puissance PDU (détail affiché sur chaque carte) ─────────────

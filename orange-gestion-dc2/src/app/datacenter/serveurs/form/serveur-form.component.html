@@ -465,14 +465,18 @@
       <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"/>
       </svg>
-      <span>Aucun PDU configuré pour ce rack</span>
+      <span>Aucune alimentation configurée pour ce rack</span>
+    </div>
+
+    <div *ngIf="doubleFeedIncomplete()" class="info-message error">
+      <span>Une alimentation double requiert deux sources compatibles</span>
     </div>
 
     <!-- RACK MIXTE AC + DC -->
     <ng-container *ngIf="pdusRack().length > 0 && isMixedRack()">
       <div class="pdu-type-section">
         <div class="pdu-type-label pdu-type-label--ac">
-          <span class="pdu-type-dot pdu-type-dot--ac"></span>Courant AC
+          <span class="pdu-type-dot pdu-type-dot--ac"></span>Alimentation AC
         </div>
         <div class="pdu-cards-list">
           <ng-container *ngFor="let p of pdusAC()">
@@ -485,7 +489,7 @@
 
       <div class="pdu-type-section">
         <div class="pdu-type-label pdu-type-label--dc">
-          <span class="pdu-type-dot pdu-type-dot--dc"></span>Courant DC
+          <span class="pdu-type-dot pdu-type-dot--dc"></span>Alimentation DC
         </div>
         <div class="pdu-cards-list">
           <ng-container *ngFor="let p of pdusDC()">
@@ -500,7 +504,7 @@
       <div class="pdu-type-section">
         <div class="pdu-type-label" [ngClass]="hasAC() ? 'pdu-type-label--ac' : 'pdu-type-label--dc'">
           <span class="pdu-type-dot" [ngClass]="hasAC() ? 'pdu-type-dot--ac' : 'pdu-type-dot--dc'"></span>
-          Courant {{ hasAC() ? 'AC' : 'DC' }}
+          Alimentation {{ hasAC() ? 'AC' : 'DC' }}
         </div>
         <div class="pdu-cards-list">
           <ng-container *ngFor="let p of (hasAC() ? pdusAC() : pdusDC())">
@@ -517,6 +521,7 @@
 <ng-template #pduCard let-p="p">
   <label class="pdu-card"
          [class.pdu-card--selected]="isPduSelected(p.id!)"
+         [class.pdu-card--disabled]="isPduDisabled(p.id!)"
          [class.pdu-card--normal]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'NORMAL'"
          [class.pdu-card--majeur]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'MAJEUR'"
          [class.pdu-card--critique]="isPduSelected(p.id!) && evaluationsByPdu()[p.id!]?.statut === 'CRITIQUE'">
@@ -546,7 +551,7 @@
 
     <!-- Infos PDU -->
     <div class="pdu-card-body">
-      <div class="pdu-card-position">Ligne {{ p.ligne }}</div>
+      <div class="pdu-card-position">IT Power {{ p.ligne }}</div>
       <div class="pdu-card-specs">
         <span>A: {{ p.amperage_a }}A</span>
         <span class="pdu-dot-sep">·</span>
@@ -555,6 +560,9 @@
         <span>{{ p.puissance | number:'1.0-0' }} W</span>
         <span class="pdu-dot-sep">·</span>
         <span>{{ p.phasage === 'MONOPHASE' ? '1φ' : '3φ' }}</span>
+      </div>
+      <div *ngIf="isPduDisabled(p.id!) && getPduAvailability(p.id!).reason" class="pdu-unavailable-reason">
+        {{ getPduAvailability(p.id!).reason }}
       </div>
 
       <!-- ✅ Statut résumé -->

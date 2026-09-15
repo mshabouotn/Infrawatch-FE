@@ -170,9 +170,10 @@ resetForm(): void {
 
     this.submitLoading.set(true);
 
+    const payload = { ...userData, email: userData.email.trim().toLowerCase() };
     const request = this.isEditMode() && this.userId()
-      ? this.userService.update(this.userId()!, userData)
-      : this.userService.create(userData);
+      ? this.userService.update(this.userId()!, payload)
+      : this.userService.create(payload);
 
     request.subscribe({
   next: () => {

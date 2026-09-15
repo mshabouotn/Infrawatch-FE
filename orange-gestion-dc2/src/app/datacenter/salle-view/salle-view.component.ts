@@ -13,6 +13,9 @@ import { DashboardSseService } from '../../dashboard/service/dashboard-sse.servi
 
 import { RackUModalComponent} from './U/U.component';
 import { AuthService } from '../../auth/services/auth.service';
+import { PduService } from '../../pdu/pdu.service';
+import { ScopeEnergy } from '../../pdu/pdu.model';
+import { formatPowerRatio, powerUsagePercent } from '../../pdu/power-format';
 
 @Component({
   selector: 'app-salle-view',
@@ -29,6 +32,7 @@ export class SalleViewComponent implements OnInit, OnDestroy {
   private rangeeService = inject(RangeeService);
   private rackService   = inject(RackService);
   private sseService    = inject(DashboardSseService);
+  private pduService    = inject(PduService);
 
   readonly etatOptions = ETAT_RACK_OPTIONS;
 
@@ -40,6 +44,7 @@ export class SalleViewComponent implements OnInit, OnDestroy {
   expandedRangeeId = signal<number | null>(null);
   hoveredRackId    = signal<number | null>(null);
   salleStats       = signal<SalleStatsDTO | null>(null);
+  powerEnergy      = signal<ScopeEnergy | null>(null);
   uModalRack = signal<Rack | null>(null);
 
   /** Rangée dont on affiche les stats dans le modal */
@@ -93,6 +98,20 @@ export class SalleViewComponent implements OnInit, OnDestroy {
     };
   });
 
+  powerLabel = computed(() => {
+    const energy = this.powerEnergy();
+    if (!energy) return '— / —';
+    return formatPowerRatio(energy.usedW, energy.availableW);
+  });
+
+  powerPercent = computed(() => {
+    const energy = this.powerEnergy();
+    if (!energy) return null;
+    return powerUsagePercent(energy.usedW, energy.availableW);
+  });
+
+  powerPartial = computed(() => this.powerEnergy()?.qualiteDonnees === 'INSUFFICIENT');
+
   goToDashboard(): void { this.router.navigate(['/dashboard']); }
 
   goToSalleDashboard(): void {
@@ -109,7 +128,7 @@ export class SalleViewComponent implements OnInit, OnDestroy {
       return;
     }
     this.salleService.findById(this.salleId).subscribe({
-      next: salle => { this.salle.set(salle); this.loadRangees(this.salleId); },
+      next: salle => { this.salle.set(salle); this.loadRangees(this.salleId); this.loadPowerEnergy(this.salleId); },
       error: () => { this.error.set('Salle introuvable'); this.loading.set(false); }
     });
     this.sseService.connect();
@@ -123,6 +142,13 @@ export class SalleViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void { this.subs.unsubscribe(); }
+
+  private loadPowerEnergy(salleId: number): void {
+    this.pduService.getSalleEnergy(salleId).subscribe({
+      next: energy => this.powerEnergy.set(energy),
+      error: () => this.powerEnergy.set(null),
+    });
+  }
 
   private loadRangees(salleId: number): void {
     this.rangeeService.findBySalle(salleId).subscribe({

@@ -40,7 +40,7 @@ onSubmit(): void {
   this.error.set('');
   this.message.set('');
 
-  this.authService.forgotPassword(this.email()).subscribe({
+  this.authService.forgotPassword(this.email().trim().toLowerCase()).subscribe({
     next: (res: any) => {
       this.loading.set(false);
       this.message.set(res?.message || 'Lien envoyé ! Vérifiez votre email.');

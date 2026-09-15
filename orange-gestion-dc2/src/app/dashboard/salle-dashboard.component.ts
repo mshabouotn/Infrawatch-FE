@@ -23,6 +23,9 @@ import {
 import { SalleService } from '../datacenter/services/salle.service';
 import { Salle } from '../datacenter/models/salle.model';
 import { AuthService } from '../auth/services/auth.service';
+import { PduService } from '../pdu/pdu.service';
+import { ScopeEnergy } from '../pdu/pdu.model';
+import { formatPowerRatio, powerUsagePercent } from '../pdu/power-format';
 
 @Component({
   selector: 'app-salle-dashboard',
@@ -40,6 +43,7 @@ export class SalleDashboardComponent implements OnInit, OnDestroy {
   private route        = inject(ActivatedRoute);
   private router       = inject(Router);
     private authService = inject(AuthService);
+    private pduService  = inject(PduService);
 
 
 
@@ -47,6 +51,21 @@ export class SalleDashboardComponent implements OnInit, OnDestroy {
   readonly dc      = signal<DatacenterStatsDTO | null>(null);
   readonly loading = signal<boolean>(true);
   readonly selectedDcId = signal<number | null>(null);
+  readonly powerEnergy = signal<ScopeEnergy | null>(null);
+
+  readonly powerLabel = computed(() => {
+    const energy = this.powerEnergy();
+    if (!energy) return '— / —';
+    return formatPowerRatio(energy.usedW, energy.availableW);
+  });
+
+  readonly powerPercent = computed(() => {
+    const energy = this.powerEnergy();
+    if (!energy) return null;
+    return powerUsagePercent(energy.usedW, energy.availableW);
+  });
+
+  readonly powerPartial = computed(() => this.powerEnergy()?.qualiteDonnees === 'INSUFFICIENT');
 
   // ── Charts ────────────────────────────────────────────────────────────────
   chartsReady = false;
@@ -65,6 +84,7 @@ export class SalleDashboardComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.dcId = Number(this.route.snapshot.paramMap.get('id'));
+    this.loadPowerEnergy(this.dcId);
 
     this.sseService.connect();
 
@@ -94,6 +114,19 @@ export class SalleDashboardComponent implements OnInit, OnDestroy {
 
   goBack(): void {
     this.router.navigate(['/dashboard']);
+  }
+
+  private loadPowerEnergy(dcId: number): void {
+    this.pduService.getDatacenterEnergy(dcId).subscribe({
+      next: energy => {
+        this.powerEnergy.set(energy);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.powerEnergy.set(null);
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

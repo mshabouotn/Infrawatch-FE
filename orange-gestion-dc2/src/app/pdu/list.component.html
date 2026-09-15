@@ -23,7 +23,7 @@
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
               <path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
             </svg>
-            <span>Ligne</span>
+            <span>IT Power</span>
           </a>
           <a routerLink="/pdu-config" class="fab-btn fab-btn--secondary" title="Configuration">
             <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
@@ -138,11 +138,11 @@
 
                   </th>
                   <th>
-                    Ligne
+                    IT Power
 
                   </th>
                   <th>
-                    Courant
+                    Alimentation
 
                   </th>
                   <th>Disjoncteur A</th>
@@ -176,7 +176,7 @@
                       <span class="rack-chip">{{ pdu.nomRack || ('Rack #' + pdu.numeroRack) }}</span>
                     </td>
                     <td>
-                      <span class="badge badge-ligne">Ligne {{ getLigne(pdu) ?? '-' }}</span>
+                      <span class="badge badge-ligne">IT Power {{ getLigne(pdu) ?? '-' }}</span>
                     </td>
                     <td>
                       <span class="badge"
@@ -270,7 +270,7 @@
         </div>
         <div class="modal-body">
           <p>Êtes-vous sûr de vouloir supprimer le PDU
-            <strong>"Ligne {{ getLigne(pduToDelete()!) ?? ('ID ' + pduToDelete()?.id) }}"</strong> ?
+            <strong>"IT Power {{ getLigne(pduToDelete()!) ?? ('ID ' + pduToDelete()?.id) }}"</strong> ?
           </p>
           <p class="warning-text">Cette action est irréversible.</p>
         </div>

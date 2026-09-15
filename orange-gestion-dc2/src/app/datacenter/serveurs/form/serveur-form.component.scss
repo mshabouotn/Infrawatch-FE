@@ -1943,6 +1943,27 @@ $rack-selected-text: #434190;
     border-color: $danger;
     background: $danger-light;
   }
+
+  &--disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+    background: $gray-100;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: $gray-200;
+      background: $gray-100;
+    }
+  }
+}
+
+.pdu-unavailable-reason {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $danger;
+  line-height: 1.3;
 }
 
 .pdu-card-checkbox {

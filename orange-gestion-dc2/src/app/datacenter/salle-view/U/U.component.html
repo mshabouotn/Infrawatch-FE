@@ -361,6 +361,82 @@
         </div>
       </div>
 
+      <div class="rum-energy-card">
+        <div class="rum-energy-card__header">
+          <div>
+            <div class="rum-energy-card__title">ÉNERGIE</div>
+            <div class="rum-energy-card__subtitle">Capacité redondante estimée</div>
+          </div>
+          <span class="rum-energy-card__bolt">⚡</span>
+        </div>
+
+        <div class="rum-energy-loading" *ngIf="loadingEnergy()">
+          <span class="rum-energy-spinner"></span>
+          Calcul de la charge…
+        </div>
+
+        <ng-container *ngIf="!loadingEnergy() && energy() as summary">
+          <div class="rum-energy-total">
+            <span>Demande estimée du rack</span>
+            <strong>{{ summary.qualiteDonnees === 'ESTIMATED' ? '≈ ' : '' }}{{ formatPower(summary.puissanceEstimeeW) }}</strong>
+          </div>
+
+          <div class="rum-energy-quality rum-energy-quality--missing" *ngIf="summary.qualiteDonnees === 'INSUFFICIENT'">
+            <strong>Données insuffisantes</strong>
+            <span>{{ summary.nombreConsommationsManquantes }} équipement(s) actif(s) sans consommation. La charge affichée est partielle.</span>
+          </div>
+          <div class="rum-energy-quality rum-energy-quality--estimated" *ngIf="summary.qualiteDonnees === 'ESTIMATED'">
+            <strong>Estimation indicative</strong>
+            <span>{{ summary.nombreConsommationsEstimees }}/{{ summary.nombreEquipements }} valeur(s) déduite(s) d'équipements comparables.</span>
+          </div>
+
+          <div class="rum-energy-feed"
+               *ngFor="let feed of summary.alimentations"
+               [class.rum-energy-feed--major]="feed.statut === 'MAJEUR'"
+               [class.rum-energy-feed--critical]="feed.statut === 'CRITIQUE'"
+               [class.rum-energy-feed--unknown]="feed.statut === 'INSUFFICIENT_DATA'">
+            <div class="rum-energy-feed__top">
+              <div class="rum-energy-feed__identity">
+                <span class="rum-energy-feed__source">{{ feed.libelle }}</span>
+                <span class="rum-energy-feed__type">{{ feed.typeCourant }}</span>
+              </div>
+              <span class="rum-energy-feed__status"
+                    [class.rum-energy-feed__status--major]="feed.statut === 'MAJEUR'"
+                    [class.rum-energy-feed__status--critical]="feed.statut === 'CRITIQUE'"
+                    [class.rum-energy-feed__status--unknown]="feed.statut === 'INSUFFICIENT_DATA'">
+                {{ energyStatusLabel(feed.statut) }}
+              </span>
+            </div>
+            <div class="rum-energy-feed__numbers">
+              <strong>{{ formatPower(feed.puissanceEstimeeW) }}</strong>
+              <span>/ {{ formatPower(feed.capaciteW) }}</span>
+              <b>{{ feed.pourcentage | number:'1.0-0' }}%</b>
+            </div>
+            <div class="rum-energy-feed__bar">
+              <div class="rum-energy-feed__bar-fill"
+                   [class.rum-energy-feed__bar-fill--major]="feed.statut === 'MAJEUR'"
+                   [class.rum-energy-feed__bar-fill--critical]="feed.statut === 'CRITIQUE'"
+                   [style.width.%]="energyBarWidth(feed.pourcentage)"></div>
+            </div>
+            <div class="rum-energy-feed__meta">
+              {{ feed.phasage === 'TRIPHASE' ? 'Triphasé' : 'Monophasé' }} · doit supporter 100% de la charge {{ feed.typeCourant }}
+            </div>
+          </div>
+
+          <div class="rum-energy-empty" *ngIf="summary.alimentations.length === 0">
+            <span class="rum-energy-empty__icon">⚡</span>
+            <strong>Aucune alimentation configurée</strong>
+            <p>Charge détectée : {{ formatPower(summary.puissanceEstimeeW) }}. Ajoutez {{ summary.redondant ? 'les sources A et B' : 'une source' }} pour chaque type d'alimentation afin de mesurer la marge disponible.</p>
+            <a routerLink="/pdus/new" (click)="close()">Configurer les alimentations</a>
+          </div>
+
+          <div class="rum-energy-redundancy"
+               *ngIf="summary.alimentations.length > 0 && summary.nombreAlimentationsConfigurees < summary.nombreAlimentationsAttendues">
+            Redondance incomplète : {{ summary.nombreAlimentationsConfigurees }}/{{ summary.nombreAlimentationsAttendues }} source(s) configurée(s).
+          </div>
+        </ng-container>
+      </div>
+
     </div>
   </div>
 </div>

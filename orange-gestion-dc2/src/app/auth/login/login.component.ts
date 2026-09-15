@@ -40,7 +40,7 @@ togglePasswordVisibility(): void {
     this.error.set(''); // Réinitialise l’erreur
 // Appel du service de login
     this.authService.login({
-      email: this.email(),
+      email: this.email().trim().toLowerCase(),
       password: this.password()
     }).subscribe({
       next: () => { // Connexion réussie

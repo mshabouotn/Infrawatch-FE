@@ -31,6 +31,23 @@
       <div class="config-card">
 
         <div class="config-section">
+          <div class="section-icon volt">A/B</div>
+          <div class="section-body">
+            <h2>Redondance des alimentations</h2>
+            <div class="config-grid">
+              <div class="field-group">
+                <label>Nombre de sources par type d'alimentation</label>
+                <select [value]="config().nombreAlimentations ?? 2"
+                        (change)="updateField('nombreAlimentations', $any($event.target).value)">
+                  <option value="1">1 — alimentation simple</option>
+                  <option value="2">2 — sources A/B redondantes</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-section">
           <div class="section-icon volt">⚡</div>
           <div class="section-body">
             <h2>Tension d'alimentation</h2>

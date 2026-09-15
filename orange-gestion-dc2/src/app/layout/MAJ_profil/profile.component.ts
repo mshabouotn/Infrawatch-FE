@@ -207,7 +207,7 @@ export class ProfileComponent implements OnInit {
     const payload: any = {
       id,
       fullName: this.fullName().trim(),
-      email: this.email(),
+      email: this.email().trim().toLowerCase(),
       role: this.role(),
       enabled: this.enabled()
     };

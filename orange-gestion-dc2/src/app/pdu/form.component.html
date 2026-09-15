@@ -95,7 +95,7 @@
           <div class="form-grid">
 
             <div class="field-group">
-              <label>Type de courant <span class="required">*</span></label>
+              <label>Type d'alimentation <span class="required">*</span></label>
               <select [value]="model().typeCourant ?? ''"
                       (change)="updateField('typeCourant', $any($event.target).value)"
                       [disabled]="!selectedRack()">

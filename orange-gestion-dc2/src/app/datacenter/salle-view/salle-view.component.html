@@ -81,6 +81,18 @@
             </div>
           </div>
         </div>
+
+        <div class="salle-header__occ-wrap">
+          <div class="occ-group-label">Puissance</div>
+          <div class="salle-header__occ salle-header__occ--power">
+            <div class="occ-item occ-item--power">
+              <span class="occ-label">Utilisée / Disponible</span>
+              <span class="occ-pct occ-pct--power">{{ powerLabel() }}</span>
+              <span class="occ-sub" *ngIf="powerPercent() !== null">{{ powerPercent() }}%</span>
+              <span class="occ-sub occ-sub--warn" *ngIf="powerPartial()">données partielles</span>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 

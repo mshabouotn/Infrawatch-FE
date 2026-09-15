@@ -23,13 +23,21 @@
     </div>
   </div>
 
-  <a *ngIf="isAdmin()" routerLink="/salles/new" class="sd-new-btn">
-    <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
-      <path fill-rule="evenodd"
-        d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
-    </svg>
-    Nouvelle Salle
-  </a>
+  <div class="sd-header-right">
+    <div class="sd-power-chip" [class.sd-power-chip--partial]="powerPartial()">
+      <span class="sd-power-chip__label">Puissance</span>
+      <strong class="sd-power-chip__value">{{ powerLabel() }}</strong>
+      <span class="sd-power-chip__pct" *ngIf="powerPercent() !== null">{{ powerPercent() }}%</span>
+      <span class="sd-power-chip__hint" *ngIf="powerPartial()">données partielles</span>
+    </div>
+    <a *ngIf="isAdmin()" routerLink="/salles/new" class="sd-new-btn">
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd"
+          d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/>
+      </svg>
+      Nouvelle Salle
+    </a>
+  </div>
 </div>
 
   <!-- Loading -->

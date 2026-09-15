@@ -336,7 +336,7 @@ export class PduListComponent implements OnInit {
     this.pduSvc.delete(p.id).subscribe({
       next: () => {
         this.pdus.update(list => list.filter(x => x.id !== p.id));
-        this.notify(`PDU "Ligne ${this.getLigne(p)}" supprimé`, 'success');
+        this.notify(`PDU "IT Power ${this.getLigne(p)}" supprimé`, 'success');
         this.deleteLoading.set(null);
         this.cancelDelete();
       },
